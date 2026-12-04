@@ -1,0 +1,28 @@
+@startuml
+
+    'skinparam linetype polyline
+
+    state inicio
+    state esperandoProducto <<choice>>
+    state verificandoDisponibilidad <<choice>>
+    state verificandoSaldo <<choice>>
+    
+    
+
+    inicio --d[#green]-> esperandoProducto : **Actor** solicita comprar un producto
+    esperandoProducto -u[#red]-> inicio : [Código desconocido o incompleto]\n**Sistema** no reconoce el producto
+    esperandoProducto -d[#green]-> verificandoDisponibilidad : [Código reconocido]
+    verificandoDisponibilidad -d[#green]-> verificandoSaldo : [Producto disponible]
+    verificandoSaldo -l[#red]--> esperandoSaldo : [Saldo insuficiente]
+    esperandoSaldo -r[#green]--> verificandoSaldo : El actor introduce saldo
+    verificandoSaldo -d[#green]-> productoEntregado : [Saldo suficiente]
+    
+    esperandoSaldo -d[#blue]-> gestionandoDevolucion
+    inicio --> gestionandoDevolucion
+    gestionandoDevolucion -[#blue]-> fin
+
+    productoEntregado -d[#green]-> fin
+
+    verificandoDisponibilidad -d[#green]-> fin : [Producto no disponible]\nLa venta no se realiza
+
+@enduml
