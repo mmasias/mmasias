@@ -1,0 +1,32 @@
+@startuml
+
+    'skinparam linetype polyline
+
+    state " " as inicio
+    state " " as esperandoProducto <<choice>>
+    state " " as verificandoDisponibilidad <<choice>>
+    state " " as verificandoSaldo <<choice>>
+    state " " as indicarPagoConTarjeta <<choice>>
+
+    inicio -r[#green]-> indicarPagoConTarjeta : **Actor** indica pagar con tarjeta
+    indicarPagoConTarjeta -l[#green]-> inicio : [Tarjeta validada]\n**Sistema** permite iniciar la compra
+    indicarPagoConTarjeta -------[#red]-> fin : [Tarjeta no validada]
+    inicio --d[#green]-> esperandoProducto : **Actor** solicita comprar un producto
+    esperandoProducto -u[#red]-> inicio : [Código desconocido o incompleto]\n**Sistema** no reconoce el producto
+    esperandoProducto -d[#green]-> verificandoDisponibilidad : [Código reconocido]
+
+    esperandoSaldo -r[#green]--> verificandoSaldo : **Actor** introduce saldo
+    verificandoDisponibilidad -[#green]-> verificandoSaldo : [Producto disponible]
+    verificandoDisponibilidad -[#red]-> esperandoProducto : [Producto no disponible\n&&\neligió pago con tarjeta]
+    verificandoDisponibilidad -> fin : [Producto no disponible]
+    gestionandoDevolucion -d[#green]-> fin : [Producto no disponible]\nLa venta no se realiza
+    verificandoSaldo -[#red]--> esperandoSaldo : [Saldo\ninsuficiente]
+    verificandoSaldo -[#green]-> productoEntregado : [Saldo suficiente]
+    
+    esperandoSaldo -d[#blue]-> gestionandoDevolucion
+    inicio --> gestionandoDevolucion : **Actor** solicita cancelar
+
+    productoEntregado -d[#green]-> fin
+    gestionandoDevolucion -[#blue]-> fin
+
+@enduml
