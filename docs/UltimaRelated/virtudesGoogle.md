@@ -48,7 +48,7 @@ En *Ultima V*, Blackthorn no suprime las virtudes: las conserva de nombre y las 
 |Confianza|Dependencia
 |Sentido|Burbuja: un sentido hecho a medida de cada uno
 
-Ninguna tabla describe a Google por sí sola. La pregunta del ejercicio es, caso por caso, en cuál de las dos columnas cae cada producto o decisión, y qué haría falta para que pasara de la segunda a la primera. El lema histórico de la empresa, *Don't be evil*, ocupa aquí el lugar del Lord British ausente.
+Ninguna tabla describe a Google por sí sola. La pregunta del ejercicio es en cuál de las dos columnas cae cada producto o decisión y qué haría falta para que pasara de la segunda a la primera. El lema histórico de la empresa, *Don't be evil*, ocupa aquí el lugar del Lord British ausente.
 
 ---
 
