@@ -1,22 +1,38 @@
-# Principios
+# Fuerza, Razón, Inteligencia
 
-1. **Fuerza**: Capacidad de resistencia y acción; puede ser tanto física como emocional.
-2. **Razón**: Uso de la lógica y el pensamiento crítico para entender y tomar decisiones.
-3. **Inteligencia**: La habilidad para aprender, entender y aplicar conocimientos y habilidades de manera efectiva.
+## Principios
 
-## Virtudes Derivadas
+Para que las combinaciones tengan sentido, los tres principios deben ser distintos entre sí. Razón e Inteligencia se separan así: la Razón juzga con reglas; la Inteligencia aprende y se adapta a lo que las reglas no previeron.
 
-1. **Resiliencia**: Derivada de la **Fuerza**. La habilidad de recuperarse y persistir frente a desafíos o adversidades, manteniendo un curso de acción constante incluso bajo presión.
-2. **Justicia**: Proviene de la **Razón**. La aplicación de la lógica y la ética para hacer juicios y decisiones equitativas que respeten los derechos y la dignidad de todos los individuos.
-3. **Sabiduría**: Surge de la **Inteligencia**. No solo se trata de adquirir conocimientos, sino también de saber cuándo y cómo aplicarlos para el bien mayor en diversas situaciones.
-4. **Disciplina**: Combinación de **Fuerza** y **Razón**. El control propio fortalecido por la capacidad de tomar decisiones lógicas y coherentes, guiando acciones consistentes hacia metas definidas.
-5. **Innovación**: Fusión de **Inteligencia** y **Razón**. La capacidad de utilizar el conocimiento y el pensamiento crítico para crear nuevas ideas y soluciones a problemas complejos.
-6. **Compasión**: Unión de **Fuerza** e **Inteligencia**. Utilizar la capacidad emocional y cognitiva para entender y aliviar el sufrimiento de los demás.
-7. **Integridad**: La virtud que emerge de la combinación perfecta de **Fuerza, Razón e Inteligencia**. Implica la coherencia entre pensamientos, palabras y acciones, asegurando que uno actúa con honestidad y ética en todas las situaciones.
-8. **Equilibrio**: El opuesto a la discordia y el desorden, que resultarían de la falta de **Fuerza, Razón e Inteligencia**. El Equilibrio es la habilidad de manejar estas tres cualidades de manera que ninguna domine sobre las otras, permitiendo una vida plena y armónica.
+1. **Fuerza**: capacidad de resistencia y de acción; voluntad sostenida.
+2. **Razón**: capacidad de juzgar conforme a reglas, con lógica y coherencia.
+3. **Inteligencia**: capacidad de aprender y de adaptarse a lo nuevo.
 
-## Un Todo Unificado
+## Virtudes
 
-Explorando los principios de **Fuerza, Razón e Inteligencia** como bases para un marco ético, podemos vincular estas cualidades no solo a las capacidades personales, sino también a cómo interactuamos con el mundo y los demás. Cada uno de estos principios puede guiar acciones y decisiones, formando virtudes que son esenciales para el bienestar individual y social.
+- De la Fuerza surge la **Fortaleza**: mantenerse firme frente a la adversidad.
+- De la Razón surge la **Justicia**: juicios y decisiones equitativas, que respetan los derechos y la dignidad de todos.
+- De la Inteligencia surge la **Curiosidad**: el deseo de entender lo que todavía no se entiende.
 
-Este marco ético propone que una combinación balanceada de fuerza, razón e inteligencia puede conducir a una vida virtuosa y ética. Cada principio contribuye a un sistema de valores que no solo promueve el autodesarrollo, sino también el bienestar colectivo, alentando a los individuos a actuar con justicia, resiliencia, sabiduría y compasión.
+- Fuerza y Razón se combinan en la **Disciplina**: el control propio que sostiene, en el tiempo, lo que la razón decidió.
+- Razón e Inteligencia se combinan en el **Criterio**: saber cuándo una regla aplica y cuándo el caso pide otra cosa.
+- Fuerza e Inteligencia se combinan en la **Audacia**: atreverse con lo nuevo y sostener el esfuerzo mientras se aprende.
+
+- La ausencia de Fuerza, Razón e Inteligencia conduce a la *Pusilanimidad*: no atreverse, no juzgar y no aprender. Por ello, la séptima virtud es la **Magnanimidad**, la grandeza de ánimo.
+
+- La unión de Fuerza, Razón e Inteligencia conforma la **Integridad**: coherencia entre lo que se piensa, lo que se decide y lo que se hace. Esta octava virtud contiene a todas las demás.
+
+|Principio|Virtud
+|-|-
+|Fuerza|Fortaleza
+|Razón|Justicia
+|Inteligencia|Curiosidad
+|Fuerza & Razón|Disciplina
+|Razón & Inteligencia|Criterio
+|Fuerza & Inteligencia|Audacia
+|Fuerza & Razón & Inteligencia|Integridad
+|La ausencia de Fuerza, Razón e Inteligencia es Pusilanimidad, cuyo opuesto apunta a la séptima virtud|Magnanimidad
+
+## Un todo unificado
+
+Fortaleza y Justicia son dos de las cuatro virtudes cardinales clásicas y el Criterio ocupa el lugar de la tercera, la Prudencia: aplicar lo general a lo particular. La Magnanimidad viene de Aristóteles. El marco propone que una combinación balanceada de fuerza, razón e inteligencia conduce a una vida virtuosa, tanto en lo personal como en la relación con los demás.

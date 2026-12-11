@@ -4,19 +4,20 @@
 |-
 |![](/images/Mandrake.GIF.webp)
 
+Parodia del sistema de Britannia sobre el viejo dicho "vino, mujeres y canciones" (*Wein, Weib und Gesang*). Aquí el sistema se invierte: los pares no dan virtudes sino vicios.
 
 # Virtudes 
 
 |Principio|Virtud
 |-|-
 |Vino|Embriaguez
-|Mujer|Sensualidad
+|Amor|Romanticismo
 |Canción|Armonía
-|Mujer & Vino|Lujuria
+|Amor & Vino|Desenfreno
 |Canción & Vino|Pereza
-|Canción & Mujer|Danza
-|Mujer & Canción & Vino|Indulgencia
-|La ausencia de Mujer & Canción & Vino nos llena de Tristeza, a la que se opone la séptima virtud|Alegría
+|Canción & Amor|Serenata
+|Amor & Canción & Vino|Indulgencia
+|La ausencia de Amor & Canción & Vino nos llena de Tristeza, a la que se opone la séptima virtud|Alegría
 
 ---
 

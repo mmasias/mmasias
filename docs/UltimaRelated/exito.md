@@ -1,16 +1,36 @@
-# Principios fundamentales
+# Confianza, Trabajo, Paciencia
 
-- **Confianza**: Creer en las propias habilidades y en las de los demás; esencial para cualquier relación o emprendimiento colaborativo.
-- **Trabajo**: Esfuerzo aplicado hacia metas definidas; esencial para la realización y el logro de objetivos.
-- **Paciencia**: Capacidad de sostener acciones o esperar resultados sin frustrarse; crucial para manejar los desafíos a lo largo del tiempo.
+## Principios
 
-## Virtudes Derivadas
+- **Confianza**: creer en las propias habilidades y en las de los demás; base de cualquier emprendimiento colaborativo.
+- **Trabajo**: esfuerzo aplicado hacia metas definidas.
+- **Paciencia**: capacidad de sostener la acción o esperar resultados sin frustrarse.
 
-- **Resiliencia**: Derivada de Confianza. La fe en uno mismo y en el proceso, incluso frente a contratiempos, fomenta una resistencia a la adversidad y la capacidad de recuperarse de los fracasos.
-- **Diligencia**: Surge del Trabajo. La aplicación consistente y meticulosa de esfuerzo garantiza la calidad y la efectividad en la realización de tareas.
-- **Visión a largo plazo**: Proviene de la Paciencia. La habilidad para planear con una perspectiva amplia y esperar pacientemente mientras se trabaja hacia metas futuras.
-- **Compromiso**: Combinación de Confianza y Trabajo. La confianza en una meta y el esfuerzo continuo para alcanzarla resultan en un fuerte compromiso con los objetivos establecidos.
-- **Perseverancia**: Unión de Trabajo y Paciencia. La capacidad de mantener el esfuerzo continuo en el tiempo sin ceder ante la desesperación o la fatiga.
-- **Empatía**: Fusión de Confianza y Paciencia. Entender y confiar en los procesos y tiempos de los demás, lo que permite relaciones más fuertes y colaborativas.
-- **Sabiduría**: La virtud que emerge de la unión de Confianza, Trabajo y Paciencia. Representa la aplicación de conocimientos adquiridos a través de la experiencia, reconociendo cuándo y cómo aplicar esfuerzo, cuándo ser paciente y cuándo confiar.
-- **Éxito**: El opuesto a la falta de realización, que podría surgir de no aplicar adecuadamente Confianza, Trabajo y Paciencia. El Éxito no solo representa la culminación de alcanzar objetivos, sino también el equilibrio óptimo y efectivo de estas tres virtudes fundamentales.
+## Virtudes
+
+- De la Confianza surge la **Seguridad**: actuar sin que la duda paralice.
+- Del Trabajo surge la **Diligencia**: la aplicación consistente y meticulosa del esfuerzo.
+- De la Paciencia surge la **Serenidad**: atravesar la espera sin ansiedad.
+
+- Confianza y Trabajo se combinan en el **Compromiso**: creer en una meta y poner el esfuerzo para alcanzarla.
+- Trabajo y Paciencia se combinan en la **Perseverancia**: mantener el esfuerzo en el tiempo sin ceder ante la fatiga.
+- Confianza y Paciencia se combinan en la **Esperanza**: confiar en que lo sembrado dará fruto y saber esperarlo.
+
+- La ausencia de Confianza, Trabajo y Paciencia conduce al *Desánimo*: no creer, no hacer y no esperar. Por ello, la séptima virtud es el **Entusiasmo**.
+
+- La unión de Confianza, Trabajo y Paciencia conforma la **Madurez**: saber cuándo esforzarse, cuándo esperar y en quién confiar. Esta octava virtud contiene a todas las demás.
+
+|Principio|Virtud
+|-|-
+|Confianza|Seguridad
+|Trabajo|Diligencia
+|Paciencia|Serenidad
+|Confianza & Trabajo|Compromiso
+|Trabajo & Paciencia|Perseverancia
+|Confianza & Paciencia|Esperanza
+|Confianza & Trabajo & Paciencia|Madurez
+|La ausencia de Confianza, Trabajo y Paciencia es Desánimo, cuyo opuesto apunta a la séptima virtud|Entusiasmo
+
+## Y el éxito
+
+El éxito no figura entre las virtudes porque no es una disposición sino un resultado: es el fruto que suelen dar las ocho cuando se cultivan juntas, no una más entre ellas.

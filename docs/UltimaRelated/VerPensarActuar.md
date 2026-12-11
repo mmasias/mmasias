@@ -1,16 +1,34 @@
 # Ver, Pensar, Actuar
 
-- Del principio de Ver surge la virtud de la **Observación**, capacidad de mirar la realidad con atención, recogiendo información de manera consciente antes de sacar conclusiones.
-- Del principio de Pensar surge la virtud del **Discernimiento**,  habilidad de analizar, evaluar y distinguir lo esencial de lo accesorio, utilizando el pensamiento lógico y crítico.
-- Del principio de Actuar surge la virtud de la **Decisión**, que es la resolución de elegir un curso de acción entre varias alternativas, asumiendo la responsabilidad de las consecuencias.
+## Principios
 
-- Ver se combina con Pensar para producir la virtud de la **Prudencia**, que es la cautela, sensatez y buen juicio para hablar y actuar de forma adecuada a cada situación.
-- Pensar se combina con Actuar para dar lugar a la virtud de la **Sabiduría**. Es la capacidad de juzgar y elegir correctamente, aplicando el conocimiento de forma justa y beneficiosa.
-- Pensar unido a Ver origina la virtud de la **Autenticidad**. Es el actuar en coherencia con los propios valores y creencias, siendo genuino y fiel a uno mismo.
+- **Ver**: percibir la realidad tal como se presenta.
+- **Pensar**: elaborar lo percibido, juzgarlo y extraer conclusiones.
+- **Actuar**: intervenir en la realidad, asumiendo las consecuencias.
 
-- La ausencia de Ver, Pensar y Actuar conduce al *Error*. Por ello, la séptima virtud es la **Humildad**, que es el reconocimiento de las propias limitaciones y la apertura para aprender de los errores, fruto de no Ver, Pensar y Actuar de manera equilibrada.
+## Virtudes
 
-- Finalmente, la unión de Ver, Pensar y Actuar conforma la virtud de la **Integridad**. Esta octava virtud contiene a todas las demás, cerrando el círculo de principios y virtudes: la Integridad reúne el cultivo armonioso de todas estas capacidades. Es vivir de acuerdo a principios elevados, con honradez, rectitud y plenitud.
+- Del principio de Ver surge la virtud de la **Observación**: mirar la realidad con atención, recogiendo información de manera consciente antes de sacar conclusiones.
+- Del principio de Pensar surge la virtud del **Discernimiento**: analizar, evaluar y distinguir lo esencial de lo accesorio.
+- Del principio de Actuar surge la virtud de la **Decisión**: elegir un curso de acción entre varias alternativas, asumiendo la responsabilidad de las consecuencias.
 
-El cultivo equilibrado de estas capacidades fundamentales permite una vida ética plena, siempre con humildad ante nuestras limitaciones.
+- Ver se combina con Pensar para producir la **Prudencia**: el buen juicio que se apoya en lo que realmente se ha visto y no en lo que se supone.
+- Pensar se combina con Actuar para dar lugar a la **Autenticidad**: actuar en coherencia con lo que se piensa y se cree, siendo fiel a uno mismo.
+- Ver se combina con Actuar para dar lugar a la **Prontitud**: responder a lo que la situación muestra en el momento en que lo pide, cuando no hay tiempo para deliberar. Es la virtud del reflejo bien educado.
 
+- La ausencia de Ver, Pensar y Actuar conduce a la *Inercia*: dejarse llevar sin mirar, sin juzgar y sin intervenir. Por ello, la séptima virtud es la **Iniciativa**, la disposición a poner en marcha el ciclo completo.
+
+- Finalmente, la unión de Ver, Pensar y Actuar conforma la **Sabiduría**: ver con claridad, juzgar con acierto y obrar en consecuencia. Esta octava virtud contiene a todas las demás.
+
+|Principio|Virtud
+|-|-
+|Ver|Observación
+|Pensar|Discernimiento
+|Actuar|Decisión
+|Ver & Pensar|Prudencia
+|Pensar & Actuar|Autenticidad
+|Ver & Actuar|Prontitud
+|Ver & Pensar & Actuar|Sabiduría
+|La ausencia de Ver, Pensar y Actuar es Inercia, cuyo opuesto apunta a la séptima virtud|Iniciativa
+
+El cultivo equilibrado de estas capacidades permite una vida ética plena: ninguna basta por separado y cada par deja fuera algo que el tercer principio aporta.

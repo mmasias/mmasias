@@ -14,6 +14,18 @@
 - [Estados de la materia](estadosMateria.md)
 - [Familia, Escuela y Sociedad](FamEscSoc.md)
 - [Ver, Pensar, Actuar](VerPensarActuar.md)
+- [Técnica, Análisis, Emoción](TecnicaAnalisisEmocion.md)
+- [Fuerza, Razón, Inteligencia](fuerzaRazonInteligencia.md)
+- [Confianza, Trabajo, Paciencia](exito.md)
+- [Virtudes de Mandrake](virtudesMandrake.md), parodia
+
+### Reglas de la plantilla
+
+Todas las derivadas reproducen la estructura de Garriott: tres principios combinados de todas las formas posibles dan ocho casos, como los vértices de un cubo. Tres virtudes salen de un principio cada una, tres de los pares, una de la unión de los tres y la última es el opuesto del vicio que resulta de la ausencia de los tres. Para que una derivada funcione:
+
+1. Los principios deben ser independientes entre sí.
+2. Cada virtud de par debe necesitar los dos principios.
+3. El vicio debe nacer de la ausencia de los tres; su opuesto debe ser distinto de la virtud que une los tres (en Britannia, Humildad frente a Espiritualidad).
 
 ## Contexto: los juegos
 

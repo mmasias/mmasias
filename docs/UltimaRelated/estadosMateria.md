@@ -1,18 +1,34 @@
-# Principios Fundamentales
+# Estados de la materia
 
-Al igual que los estados de la materia, las virtudes humanas pueden ser diversas y complementarias. Las interacciones entre la estabilidad, la adaptabilidad y la expansión crean un sistema balanceado que permite tanto el crecimiento personal como el comunitario.
+## Principios
 
-1. **Sólido**: Estabilidad y firmeza. Un estado sólido es definido, estructurado y resistente.
-2. **Líquido**: Adaptabilidad y fluidez. Un estado líquido se adapta a su contenedor pero mantiene un volumen constante.
-3. **Gaseoso**: Expansión y libertad. Un estado gaseoso se expande para llenar cualquier espacio disponible.
+La física ofrece la estructura completa: tres estados, tres transiciones entre cada par de ellos y un punto donde los tres coexisten.
 
-## Virtudes Derivadas
+1. **Sólido**: estabilidad y firmeza. Un sólido es definido, estructurado y resistente.
+2. **Líquido**: adaptabilidad y fluidez. Un líquido toma la forma de su recipiente pero mantiene su volumen.
+3. **Gaseoso**: expansión y libertad. Un gas se expande hasta llenar el espacio disponible.
 
-1. **Integridad**: Derivada del **Sólido**. Como un objeto sólido mantiene su forma bajo presión, la integridad representa la constancia de valores y principios, sin importar las circunstancias externas.
-2. **Flexibilidad**: Surge del **Líquido**. Capacidad para adaptarse a diferentes situaciones sin perder la esencia o el propósito fundamental, similar a cómo el agua toma la forma de su recipiente.
-3. **Creatividad**: Proviene del **Gaseoso**. Representa la libertad de pensar y actuar sin restricciones, explorando ideas y soluciones en todo el espacio del pensamiento posible.
-4. **Resiliencia**: Combinación de **Sólido** y **Líquido**. La capacidad de mantenerse firme y, al mismo tiempo, adaptarse y recuperarse rápidamente de los desafíos.
-5. **Visión**: Fusión de **Líquido** y **Gaseoso**. La habilidad para adaptar las ideas expansivas y aplicarlas de manera práctica y efectiva en diferentes contextos.
-6. **Permanencia**: Unión de **Sólido** y **Gaseoso**. Aunque los elementos gaseosos son efímeros y los sólidos son estables, esta virtud sugiere un impacto duradero y significativo, combinando la constancia con la capacidad de difundirse ampliamente.
-7. **Cohesión**: La virtud emergente de la unión de **Sólido, Líquido** y **Gaseoso**. Representa la unidad y armonía entre estabilidad, adaptabilidad y expansión. Cohesión es la capacidad de integrar firmemente estos elementos para formar un todo funcional y eficiente.
-8. **Equilibrio**: Es lo opuesto al caos, que resultaría de la falta de adecuada aplicación de **Sólido, Líquido** y **Gaseoso**. El Equilibrio es la habilidad de manejar adecuadamente estas tres propiedades, asegurando que ninguna domine inapropiadamente sobre las otras y que todas contribuyan a un sistema bien regulado y armónico.
+## Virtudes
+
+- Del **Sólido** surge la **Firmeza**: como un sólido conserva su forma bajo presión, la firmeza es la constancia de valores y principios frente a las circunstancias.
+- Del **Líquido** surge la **Flexibilidad**: adaptarse a cada situación sin perder la esencia, como el agua toma la forma del recipiente sin dejar de ser agua.
+- Del **Gaseoso** surge la **Creatividad**: la libertad de explorar ideas en todo el espacio posible.
+
+- **Sólido y Líquido** se unen por la fusión y la solidificación. De ahí la **Resiliencia**: ceder ante la presión y recuperar la forma después.
+- **Líquido y Gaseoso** se unen por la evaporación y la condensación. De ahí la **Visión**: elevarse hasta la idea y condensarla de vuelta en algo práctico.
+- **Sólido y Gaseoso** se unen por la sublimación y la deposición. De ahí la **Trascendencia**: que lo firme se difunda más allá de sí mismo y que lo difundido se asiente en un legado.
+
+- La ausencia de los tres estados es el vacío. De ella resulta la *Vacuidad*, la falta de sustancia. Por ello, la séptima virtud es la **Consistencia**.
+
+- La unión de **Sólido, Líquido y Gaseoso** tiene un nombre preciso en física: el punto triple, la única condición en que los tres estados coexisten en equilibrio. De ahí la octava virtud, el **Equilibrio**, que contiene a todas las demás.
+
+|Principio|Virtud
+|-|-
+|Sólido|Firmeza
+|Líquido|Flexibilidad
+|Gaseoso|Creatividad
+|Sólido & Líquido (fusión, solidificación)|Resiliencia
+|Líquido & Gaseoso (evaporación, condensación)|Visión
+|Sólido & Gaseoso (sublimación, deposición)|Trascendencia
+|Sólido & Líquido & Gaseoso (punto triple)|Equilibrio
+|La ausencia de los tres estados es el vacío, cuya Vacuidad apunta a la séptima virtud|Consistencia
