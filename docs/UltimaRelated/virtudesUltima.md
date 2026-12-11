@@ -17,6 +17,7 @@
 - [Técnica, Análisis, Emoción](TecnicaAnalisisEmocion.md)
 - [Fuerza, Razón, Inteligencia](fuerzaRazonInteligencia.md)
 - [Confianza, Trabajo, Paciencia](exito.md)
+- [Virtudes de Google](virtudesGoogle.md), con su versión de Blackthorn
 - [Virtudes de Mandrake](virtudesMandrake.md), parodia
 
 ### Reglas de la plantilla
