@@ -16,6 +16,15 @@ NVM_VERSION="v0.40.3"
 NODE_VERSION="24"
 NERD_FONTS_VERSION="v3.1.1"
 
+# Fedora Atomic (Silverblue, Kinoite, Sway Atomic...): el sistema base es de solo
+# lectura. Los paquetes se superponen con rpm-ostree y no están disponibles hasta
+# reiniciar; las aplicaciones gráficas que lo permiten van por Flatpak.
+ATOMIC_PKGS_JAVA=(java-latest-openjdk java-latest-openjdk-devel graphviz)
+ATOMIC_PKGS_UTILS=(tree htop fastfetch bat fd-find ripgrep tmux vim-enhanced eza gcc gcc-c++ make)
+ATOMIC_PKGS_ALL=(google-chrome-stable code gh terminator plantuml "${ATOMIC_PKGS_JAVA[@]}" "${ATOMIC_PKGS_UTILS[@]}")
+ATOMIC_FLATPAK_UTILS=(com.dosbox_x.DOSBox-X page.codeberg.elly_code.jorts org.kde.kdenlive)
+ATOMIC_DEFER=false  # true: agrupar los paquetes en una única transacción final
+
 # Función para mostrar mensajes informativos
 info() {
     echo -e "${BLUE}[INFO]${NC} $1"
@@ -91,6 +100,9 @@ ensure_flatpak() {
             rpm)
                 sudo dnf install -y flatpak
                 ;;
+            atomic)
+                atomic_layer flatpak
+                ;;
             arch)
                 sudo pacman -S --noconfirm flatpak
                 ;;
@@ -103,6 +115,108 @@ ensure_flatpak() {
     else
         return 1
     fi
+}
+
+# ¿Está el paquete pedido en el próximo despliegue de rpm-ostree?
+atomic_is_queued() {
+    rpm-ostree status --json 2>/dev/null |
+        jq -e --arg p "$1" '.deployments[0]["requested-packages"] // [] | index($p) != null' > /dev/null
+}
+
+# ¿Hay un despliegue preparado que se activará al reiniciar?
+atomic_reboot_pending() {
+    rpm-ostree status --json 2>/dev/null | jq -e '.deployments[0].booted == false' > /dev/null
+}
+
+atomic_reboot_notice() {
+    if atomic_reboot_pending; then
+        echo
+        warning "Hay cambios preparados que NO estarán disponibles hasta reiniciar: systemctl reboot"
+    fi
+}
+
+# Repositorios de terceros necesarios para los paquetes indicados
+atomic_add_repos() {
+    local pkg
+    for pkg in "$@"; do
+        case "$pkg" in
+            google-chrome-stable)
+                sudo tee /etc/yum.repos.d/google-chrome.repo > /dev/null <<'EOF' || return 1
+[google-chrome]
+name=google-chrome
+baseurl=https://dl.google.com/linux/chrome/rpm/stable/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=https://dl.google.com/linux/linux_signing_key.pub
+EOF
+                ;;
+            code)
+                sudo tee /etc/yum.repos.d/vscode.repo > /dev/null <<'EOF' || return 1
+[code]
+name=Visual Studio Code
+baseurl=https://packages.microsoft.com/yumrepos/vscode
+enabled=1
+gpgcheck=1
+gpgkey=https://packages.microsoft.com/keys/microsoft.asc
+EOF
+                ;;
+        esac
+    done
+}
+
+# Superponer paquetes con rpm-ostree en una sola transacción. Omite los que ya están
+# (rpm-ostree aborta todo si uno de ellos viene en la imagen base) y los ya preparados.
+atomic_layer() {
+    local pkg
+    local missing=()
+
+    for pkg in "$@"; do
+        if ! rpm -q --whatprovides "$pkg" &> /dev/null && ! atomic_is_queued "$pkg"; then
+            missing+=("$pkg")
+        fi
+    done
+
+    if [[ ${#missing[@]} -eq 0 ]]; then
+        success "Ya instalado o preparado para el próximo reinicio: $*"
+        return 0
+    fi
+
+    if [[ "$ATOMIC_DEFER" == true ]]; then
+        info "Se instalará al final, junto con el resto: ${missing[*]}"
+        return 0
+    fi
+
+    info "Superponiendo con rpm-ostree (puede tardar varios minutos): ${missing[*]}"
+    if atomic_add_repos "${missing[@]}" && sudo rpm-ostree install -y --idempotent "${missing[@]}"; then
+        success "Preparado para el próximo reinicio: ${missing[*]}"
+    else
+        error "rpm-ostree no pudo preparar: ${missing[*]}"
+        return 1
+    fi
+}
+
+# Instalar aplicaciones desde Flathub
+atomic_flatpak() {
+    local app
+    local failed=0
+
+    if ! sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo; then
+        error "No se pudo añadir Flathub"
+        return 1
+    fi
+
+    for app in "$@"; do
+        if flatpak info "$app" &> /dev/null; then
+            success "$app ya está instalado"
+        elif sudo flatpak install -y flathub "$app"; then
+            success "$app instalado correctamente"
+        else
+            error "No se pudo instalar $app"
+            failed=1
+        fi
+    done
+
+    return $failed
 }
 
 # Detectar el tipo de distribución - MEJORADO
@@ -138,6 +252,12 @@ detect_distro() {
                 error "No se pudo determinar el gestor de paquetes de la distribución"
                 exit 1
             fi
+        fi
+
+        # Fedora Atomic comparte ID=fedora, pero no usa dnf. Se exige rpm-ostree para
+        # no confundirse dentro de un contenedor (toolbox/distrobox)
+        if [[ "$DISTRO_FAMILY" == "rpm" && -e /run/ostree-booted ]] && command -v rpm-ostree &> /dev/null; then
+            DISTRO_FAMILY="atomic"
         fi
 
         success "Distribución detectada: $DISTRO (Familia: $DISTRO_FAMILY)"
@@ -210,6 +330,12 @@ install_dependencies() {
 
             success "Dependencias básicas instaladas (incluyendo curl)"
             ;;
+        atomic)
+            # curl, wget, git, zip y unzip suelen venir en la imagen base
+            atomic_layer curl wget git-core unzip zip || return 1
+            atomic_flatpak || return 1
+            success "Dependencias básicas disponibles (Flathub habilitado)"
+            ;;
         arch)
             info "Actualizando sistema..."
             sudo pacman -Syu --noconfirm
@@ -278,6 +404,9 @@ EOF
                 sudo dnf install -y google-chrome-stable
                 success "Google Chrome instalado correctamente"
                 ;;
+            atomic)
+                atomic_layer google-chrome-stable || return 1
+                ;;
             arch)
                 yay -S --noconfirm google-chrome
                 success "Google Chrome instalado correctamente"
@@ -290,6 +419,11 @@ EOF
 install_browsers() {
     info "Instalando Google Chrome..."
     install_chrome
+
+    if [[ "$DISTRO_FAMILY" == "atomic" ]] && ! command -v google-chrome &> /dev/null; then
+        info "Chrome estará disponible tras reiniciar. Repite entonces esta opción para configurarlo."
+        return 0
+    fi
 
     success "Navegador instalado correctamente"
 
@@ -317,6 +451,11 @@ configure_git() {
                 ;;
             rpm)
                 sudo dnf install -y git
+                ;;
+            atomic)
+                atomic_layer git-core
+                warning "Git estará disponible tras reiniciar. Repite entonces esta opción."
+                return 1
                 ;;
             arch)
                 sudo pacman -S --noconfirm git
@@ -403,6 +542,9 @@ install_jdk() {
         rpm)
             sudo dnf install -y java-latest-openjdk-devel java-latest-openjdk
             ;;
+        atomic)
+            atomic_layer java-latest-openjdk java-latest-openjdk-devel || return 1
+            ;;
         arch)
             sudo pacman -S --noconfirm jdk-openjdk openjdk-doc
             ;;
@@ -417,6 +559,12 @@ install_jdk() {
 
 # Instalar JDK y graphviz juntos
 install_jdk_and_graphviz() {
+    # En Fedora Atomic, ambos en una sola transacción
+    if [[ "$DISTRO_FAMILY" == "atomic" ]]; then
+        atomic_layer "${ATOMIC_PKGS_JAVA[@]}"
+        return
+    fi
+
     install_jdk
 
     info "Instalando graphviz..."
@@ -444,6 +592,12 @@ install_plantuml() {
     if command -v plantuml &> /dev/null; then
         success "PlantUML ya está instalado"
         return 0
+    fi
+
+    # En Fedora Atomic, todo en una transacción (Java no aparece hasta reiniciar)
+    if [[ "$DISTRO_FAMILY" == "atomic" ]]; then
+        atomic_layer "${ATOMIC_PKGS_JAVA[@]}" plantuml
+        return
     fi
 
     # Verificar dependencias: Java y graphviz
@@ -592,6 +746,11 @@ install_vscode() {
             sudo dnf check-update
             sudo dnf install -y code
             ;;
+        atomic)
+            # RPM y no Flatpak: así ve el Node, el Java y el terminal del sistema
+            atomic_layer code
+            return
+            ;;
         arch)
             yay -S --noconfirm visual-studio-code-bin
             ;;
@@ -680,6 +839,10 @@ install_spotify() {
             info "Puedes instalarlo manualmente desde: https://www.spotify.com/download/linux/"
             return 1
             ;;
+        atomic)
+            atomic_flatpak com.spotify.Client
+            return
+            ;;
         arch)
             if yay -S --noconfirm spotify; then
                 success "Spotify instalado correctamente desde AUR"
@@ -705,6 +868,10 @@ install_vlc() {
             # En Fedora, VLC requiere RPM Fusion
             install_rpmfusion
             sudo dnf install -y vlc
+            ;;
+        atomic)
+            atomic_flatpak org.videolan.VLC
+            return
             ;;
         arch)
             sudo pacman -S --noconfirm vlc
@@ -1506,6 +1673,11 @@ install_terminator() {
                 return 1
             fi
             ;;
+        atomic)
+            # Layout y lanzadores se pueden dejar listos antes de reiniciar
+            atomic_layer terminator
+            return
+            ;;
         arch)
             if sudo pacman -S --noconfirm terminator; then
                 success "Terminator instalado correctamente"
@@ -1536,13 +1708,15 @@ install_utilities() {
             sudo apt install -y \
                 tree \
                 htop \
-                neofetch \
                 bat \
                 fd-find \
                 ripgrep \
                 tmux \
                 vim \
                 build-essential
+
+            # fastfetch sustituye a neofetch (abandonado); en versiones antiguas solo está este
+            sudo apt install -y fastfetch || sudo apt install -y neofetch || warning "fastfetch no disponible"
 
             # eza no está en los repositorios estándar de debian
             if ! command -v eza &> /dev/null; then
@@ -1562,12 +1736,12 @@ install_utilities() {
                 info "DOSBox-X ya está instalado"
             fi
 
-            # Instalar Jorts (cliente de Mastodon)
+            # Instalar Jorts (notas adhesivas)
             if ! command -v jorts &> /dev/null; then
                 info "Instalando Jorts..."
                 if command -v flatpak &> /dev/null || sudo apt install -y flatpak; then
                     flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
-                    flatpak install -y flathub ca.joshuadoes.Jorts || info "Jorts no disponible en Flathub"
+                    flatpak install -y flathub page.codeberg.elly_code.jorts || info "Jorts no disponible en Flathub"
                 fi
             fi
 
@@ -1584,7 +1758,6 @@ install_utilities() {
             sudo dnf install -y \
                 tree \
                 htop \
-                neofetch \
                 bat \
                 fd-find \
                 ripgrep \
@@ -1593,6 +1766,9 @@ install_utilities() {
                 gcc \
                 gcc-c++ \
                 make
+
+            # fastfetch sustituye a neofetch (abandonado y retirado de Fedora)
+            sudo dnf install -y fastfetch || warning "fastfetch no disponible"
 
             # eza puede requerir EPEL
             if ! sudo dnf install -y eza 2>/dev/null; then
@@ -1617,7 +1793,7 @@ install_utilities() {
                 info "Instalando Jorts..."
                 if command -v flatpak &> /dev/null || sudo dnf install -y flatpak; then
                     flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
-                    flatpak install -y flathub ca.joshuadoes.Jorts || info "Jorts no disponible en Flathub"
+                    flatpak install -y flathub page.codeberg.elly_code.jorts || info "Jorts no disponible en Flathub"
                 fi
             fi
 
@@ -1640,12 +1816,25 @@ install_utilities() {
                 sudo dnf install -y VirtualBox
             fi
             ;;
+        atomic)
+            local utils_ok=true
+            atomic_layer "${ATOMIC_PKGS_UTILS[@]}" || utils_ok=false
+            atomic_flatpak "${ATOMIC_FLATPAK_UTILS[@]}" || utils_ok=false
+
+            # VirtualBox necesita módulos del kernel, problemáticos en un sistema inmutable
+            info "VirtualBox se omite en Fedora Atomic. Alternativa: flatpak install flathub org.gnome.Boxes"
+
+            if [[ "$utils_ok" == false ]]; then
+                error "Algunos utilitarios no se pudieron instalar"
+                return 1
+            fi
+            ;;
         arch)
             # Herramientas de sistema básicas
             sudo pacman -S --noconfirm \
                 tree \
                 htop \
-                neofetch \
+                fastfetch \
                 bat \
                 fd \
                 ripgrep \
@@ -1669,7 +1858,9 @@ install_utilities() {
             # Instalar Jorts
             if ! command -v jorts &> /dev/null; then
                 info "Instalando Jorts..."
-                yay -S --noconfirm jorts || info "Jorts no disponible en AUR"
+                if ensure_flatpak; then
+                    flatpak install -y flathub page.codeberg.elly_code.jorts || info "Jorts no disponible en Flathub"
+                fi
             fi
 
             # Instalar KDEnLive
@@ -1729,6 +1920,12 @@ install_github_cli() {
             fi
             sudo dnf install -y gh
             ;;
+        atomic)
+            # gh viene en los repositorios de Fedora
+            atomic_layer gh || return 1
+            info "Tras reiniciar, repite esta opción para autenticarte en GitHub"
+            return 0
+            ;;
         arch)
             sudo pacman -S --noconfirm github-cli
             ;;
@@ -1764,6 +1961,9 @@ configure_gpg() {
             ;;
         rpm)
             sudo dnf install -y gnupg2
+            ;;
+        atomic)
+            atomic_layer gnupg2 || return 1
             ;;
         arch)
             sudo pacman -S --noconfirm gnupg
@@ -1875,6 +2075,11 @@ cleanup_system() {
             sudo dnf autoremove -y
             sudo dnf clean all
             ;;
+        atomic)
+            # Solo cachés: no se tocan el despliegue pendiente ni el de respaldo
+            sudo rpm-ostree cleanup --repomd
+            sudo flatpak uninstall --unused -y
+            ;;
         arch)
             sudo pacman -Sc --noconfirm
             ;;
@@ -1950,6 +2155,7 @@ download_repos() {
         case $DISTRO_FAMILY in
             debian) sudo apt install -y git ;;
             rpm) sudo dnf install -y git ;;
+            atomic) atomic_layer git-core; warning "Reinicia y repite esta opción"; return 1 ;;
             arch) sudo pacman -S --noconfirm git ;;
         esac
     fi
@@ -2059,6 +2265,33 @@ remove_bloatware() {
             info "Limpiando cache de dnf..."
             sudo dnf clean all
             ;;
+        atomic)
+            # Sin Chrome, quitar Firefox dejaría el sistema sin navegador
+            if ! command -v google-chrome &> /dev/null && ! atomic_is_queued google-chrome-stable; then
+                warning "Chrome no está instalado ni preparado: se conserva Firefox"
+                return 0
+            fi
+
+            local pkg
+            local to_remove=()
+            for pkg in firefox firefox-langpacks; do
+                if rpm -q "$pkg" &> /dev/null && ! rpm-ostree status --json |
+                    jq -e --arg p "$pkg" '.deployments[0]["requested-base-removals"] // [] | index($p) != null' > /dev/null; then
+                    to_remove+=("$pkg")
+                fi
+            done
+
+            if [[ ${#to_remove[@]} -gt 0 ]]; then
+                info "Quitando de la imagen base: ${to_remove[*]}"
+                if ! sudo rpm-ostree override remove "${to_remove[@]}"; then
+                    error "No se pudo quitar Firefox"
+                    return 1
+                fi
+                info "Para recuperarlo: rpm-ostree override reset ${to_remove[*]}"
+            else
+                info "Firefox ya no está o se quitará al reiniciar"
+            fi
+            ;;
         arch)
             info "Removiendo Firefox..."
             sudo pacman -Rns --noconfirm firefox || true
@@ -2136,11 +2369,18 @@ check_status() {
     check_item() {
         local name="$1"
         local command="$2"
+        # $3 (opcional): paquete rpm-ostree o ID de Flatpak equivalente en Fedora Atomic
         
         printf "%-40s " "$name:"
         if command -v "$command" &> /dev/null; then
             echo -e "${GREEN}✓ INSTALADO${NC}"
             return 0
+        elif [[ "$DISTRO_FAMILY" == "atomic" && "$3" == *.*.* ]] && flatpak info "$3" &> /dev/null; then
+            echo -e "${GREEN}✓ INSTALADO (Flatpak)${NC}"
+            return 0
+        elif [[ "$DISTRO_FAMILY" == "atomic" && -n "$3" ]] && atomic_is_queued "$3"; then
+            echo -e "${YELLOW}↻ PENDIENTE DE REINICIO${NC}"
+            return 1
         else
             echo -e "${RED}✗ NO INSTALADO${NC}"
             return 1
@@ -2182,25 +2422,25 @@ check_status() {
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "NAVEGADORES"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    check_item "Google Chrome" "google-chrome"
+    check_item "Google Chrome" "google-chrome" "google-chrome-stable"
     
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "DESARROLLO"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    check_item "Java (JDK)" "java"
-    check_item "graphviz" "dot"
-    check_item "PlantUML" "plantuml"
-    check_item "Visual Studio Code" "code"
-    check_item "GitHub CLI" "gh"
+    check_item "Java (JDK)" "java" "java-latest-openjdk-devel"
+    check_item "graphviz" "dot" "graphviz"
+    check_item "PlantUML" "plantuml" "plantuml"
+    check_item "Visual Studio Code" "code" "code"
+    check_item "GitHub CLI" "gh" "gh"
     
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "MULTIMEDIA"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    check_item "Spotify" "spotify"
-    check_item "VLC" "vlc"
-    check_item "KDEnLive" "kdenlive"
+    check_item "Spotify" "spotify" "com.spotify.Client"
+    check_item "VLC" "vlc" "org.videolan.VLC"
+    check_item "KDEnLive" "kdenlive" "org.kde.kdenlive"
     
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -2210,18 +2450,20 @@ check_status() {
     check_item "npm" "npm"
     check_item "nvm" "nvm"
     check_item "tree" "tree"
-    check_item "htop" "htop"
-    check_item "neofetch" "neofetch"
-    check_item "bat" "bat"
-    check_item "ripgrep" "rg"
-    check_item "tmux" "tmux"
-    check_item "vim" "vim"
-    check_item "eza" "eza"
+    check_item "htop" "htop" "htop"
+    check_item "fastfetch" "fastfetch" "fastfetch"
+    check_item "bat" "bat" "bat"
+    check_item "ripgrep" "rg" "ripgrep"
+    check_item "tmux" "tmux" "tmux"
+    check_item "vim" "vim" "vim-enhanced"
+    check_item "eza" "eza" "eza"
     check_item "bundungun" "bundungun"
     check_item "corral" "corral"
-    check_item "Terminator" "terminator"
-    check_item "VirtualBox" "virtualbox"
-    check_item "DOSBox-X" "dosbox-x"
+    check_item "Terminator" "terminator" "terminator"
+    if [[ "$DISTRO_FAMILY" != "atomic" ]]; then
+        check_item "VirtualBox" "virtualbox"
+    fi
+    check_item "DOSBox-X" "dosbox-x" "com.dosbox_x.DOSBox-X"
     
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -2320,6 +2562,56 @@ check_status() {
     echo "======================================"
 }
 
+# Instalación completa en Fedora Atomic, en dos fases separadas por un reinicio
+install_all_atomic() {
+    local pkg
+    local missing=()
+    for pkg in "${ATOMIC_PKGS_ALL[@]}"; do
+        rpm -q --whatprovides "$pkg" &> /dev/null || missing+=("$pkg")
+    done
+
+    if [[ ${#missing[@]} -eq 0 ]]; then
+        info "FASE 2 de 2: cuentas y firma"
+        if ! git config --global user.email &> /dev/null; then
+            configure_git
+        fi
+        install_browsers
+        install_github_cli
+        configure_gpg
+        cleanup_system
+        success "Fase 2 terminada"
+        return 0
+    fi
+
+    info "FASE 1 de 2: instalación. Después habrá que reiniciar y repetir esta opción."
+
+    # Primero lo que hace preguntas o va en la carpeta personal; los paquetes RPM se
+    # acumulan y se instalan juntos al final
+    ATOMIC_DEFER=true
+    install_dependencies  # Incluye Node.js
+    configure_git
+    install_agents  # Incluye layout de Terminator + bundungun
+    install_oh_my_posh
+    configure_ollama_systemd_target  # no-op si Ollama no está instalado
+    configure_modo_texto_launcher
+    setup_repos_directory
+    download_repos
+    install_spotify
+    install_vlc
+    install_utilities
+    ATOMIC_DEFER=false
+
+    if ! atomic_layer "${ATOMIC_PKGS_ALL[@]}"; then
+        error "Fase 1 incompleta. Revisa el error y repite esta opción."
+        return 1
+    fi
+
+    remove_bloatware
+
+    success "Fase 1 terminada. Tras reiniciar, repite esta opción para la fase 2 (GitHub y GPG)."
+    atomic_reboot_notice
+}
+
 # Menú principal - REORGANIZADO
 show_menu() {
     clear
@@ -2372,26 +2664,30 @@ show_menu() {
     
     case $option in
         1)
-            # Instalación completa
-            install_dependencies  # Incluye Node.js
-            configure_git
-            install_browsers
-            install_jdk_and_graphviz
-            install_plantuml
-            install_vscode
-            install_agents  # Incluye Terminator + bundungun
-            install_github_cli
-            configure_gpg
-            install_spotify
-            install_vlc
-            install_utilities
-            install_oh_my_posh
-            configure_ollama_systemd_target  # no-op si Ollama no está instalado
-            configure_modo_texto_launcher
-            setup_repos_directory
-            download_repos
-            remove_bloatware
-            cleanup_system
+            if [[ "$DISTRO_FAMILY" == "atomic" ]]; then
+                install_all_atomic
+            else
+                # Instalación completa
+                install_dependencies  # Incluye Node.js
+                configure_git
+                install_browsers
+                install_jdk_and_graphviz
+                install_plantuml
+                install_vscode
+                install_agents  # Incluye Terminator + bundungun
+                install_github_cli
+                configure_gpg
+                install_spotify
+                install_vlc
+                install_utilities
+                install_oh_my_posh
+                configure_ollama_systemd_target  # no-op si Ollama no está instalado
+                configure_modo_texto_launcher
+                setup_repos_directory
+                download_repos
+                remove_bloatware
+                cleanup_system
+            fi
             ;;
         2) install_dependencies ;;
         3) configure_git ;;
@@ -2432,6 +2728,10 @@ show_menu() {
             ;;
     esac
     
+    if [[ "$DISTRO_FAMILY" == "atomic" && "$option" != 1 ]]; then
+        atomic_reboot_notice
+    fi
+
     read -p "Presiona Enter para continuar..."
     show_menu
 }
@@ -2451,6 +2751,10 @@ main() {
     # Detectar si se ejecuta desde pipe (curl | bash)
     if [ ! -t 0 ]; then
         info "Ejecutando instalación completa automática..."
+        if [[ "$DISTRO_FAMILY" == "atomic" ]]; then
+            install_all_atomic
+            exit $?
+        fi
         install_dependencies  # Incluye Node.js
         configure_git
         install_browsers
@@ -2538,6 +2842,20 @@ configure_pinentry() {
                     set_gpg_agent_option "pinentry-program" "/usr/bin/pinentry-gtk"
                     ;;
             esac
+            ;;
+        atomic)
+            # La imagen base ya trae pinentry; se elige el gráfico adecuado
+            local pinentry
+            local candidates=(/usr/bin/pinentry-gnome3 /usr/bin/pinentry-qt /usr/bin/pinentry)
+            if [[ "$desktop_env" == "kde" ]]; then
+                candidates=(/usr/bin/pinentry-qt /usr/bin/pinentry)
+            fi
+            for pinentry in "${candidates[@]}"; do
+                if [ -x "$pinentry" ]; then
+                    set_gpg_agent_option "pinentry-program" "$pinentry"
+                    break
+                fi
+            done
             ;;
         arch)
             case $desktop_env in

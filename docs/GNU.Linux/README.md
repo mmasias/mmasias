@@ -51,10 +51,11 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 ### ¿Qué hace ahora el script?
 
 - Detecta la distro (Debian/Ubuntu, RPM/Fedora, Arch/Manjaro) y adapta cada instalación.
+- En Fedora Atomic (Silverblue, Kinoite, Sway Atomic) usa `rpm-ostree` y Flatpak. La opción 1 va en dos fases: instala, pide reiniciar y, al repetirla, configura GitHub y GPG.
 - Instala Chrome y, si quieres, Brave; luego pausa para que los configures como predeterminados y loguees GitHub.
 - Configura Git (nombre/email), GPG con pinentry según escritorio y GitHub CLI + extensión Classroom.
 - Java (elige versión), graphviz, PlantUML; VSCode y Antigravity IDE.
-- Node.js v24 vía nvm, agentes de IA (`claude-code`, `gemini-cli`, `codex`, `qwen-code`), utilitarios (tree/htop/neofetch/bat/fd/rg/tmux/vim/eza), DOSBox-X, Jorts, KDEnLive, VirtualBox.
+- Node.js v24 vía nvm, agentes de IA (`claude-code`, `gemini-cli`, `codex`, `qwen-code`), utilitarios (tree/htop/fastfetch/bat/fd/rg/tmux/vim/eza), DOSBox-X, Jorts, KDEnLive, VirtualBox.
 - oh-my-posh con temas y Nerd Fonts (FiraCode/Meslo) automáticas.
 - Crea `~/misRepos`, puede clonar/actualizar tus repos de clase y dejar el terminal apuntando allí.
 - Limpieza de bloatware (Firefox, LibreOffice, Thunderbird) opcional y limpieza de paquetes/cache.
@@ -150,7 +151,7 @@ Incluye verificaciones de:
 - IDEs (VS Code, Antigravity)
 - Herramientas de desarrollo (Java, graphviz, PlantUML, GitHub CLI)
 - Multimedia (Spotify, VLC, KDEnLive)
-- Utilidades (Node.js, npm, nvm, tree, htop, neofetch, bat, ripgrep, tmux, vim, eza, bundungun, corral, Terminator, VirtualBox, DOSBox-X)
+- Utilidades (Node.js, npm, nvm, tree, htop, fastfetch, bat, ripgrep, tmux, vim, eza, bundungun, corral, Terminator, VirtualBox, DOSBox-X)
 - Personalización (oh-my-posh)
 - Agentes de IA con formato visual C/G/C/Q
 - Carpeta ~/misRepos
@@ -346,27 +347,28 @@ eval "$(oh-my-posh init bash --config /home/USERNAME/.poshthemes/nordtron.omp.js
 
 ```bash
 # Debian_Based distro:
-sudo apt install tree htop neofetch bat fd-find ripgrep tmux vim
+sudo apt install tree htop fastfetch bat fd-find ripgrep tmux vim
 # eza no está en los repos oficiales, instálalo con cargo
 sudo apt install cargo && cargo install eza
 sudo apt install kdenlive virtualbox virtualbox-ext-pack || sudo apt install virtualbox
-# DOSBox-X y Jorts (cliente Mastodon) van mejor por flatpak:
+# DOSBox-X y Jorts (notas adhesivas) van mejor por flatpak:
 flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-flatpak install -y flathub com.dosbox_x.DOSBox-X ca.joshuadoes.Jorts
+flatpak install -y flathub com.dosbox_x.DOSBox-X page.codeberg.elly_code.jorts
 
 # RPM_Based distro:
-sudo dnf install tree htop neofetch bat fd-find ripgrep tmux vim gcc gcc-c++ make
+sudo dnf install tree htop fastfetch bat fd-find ripgrep tmux vim gcc gcc-c++ make
 sudo dnf install eza || (sudo dnf install cargo && cargo install eza)
 sudo dnf install kdenlive VirtualBox
 # DOSBox-X y Jorts por flatpak (añadir Flathub si hace falta)
 flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-flatpak install -y flathub com.dosbox_x.DOSBox-X ca.joshuadoes.Jorts
+flatpak install -y flathub com.dosbox_x.DOSBox-X page.codeberg.elly_code.jorts
 
 # Manjaro - Otros utilitarios
-sudo pacman -Syu tree htop neofetch bat fd ripgrep tmux vim base-devel
+sudo pacman -Syu tree htop fastfetch bat fd ripgrep tmux vim base-devel
 sudo pacman -Syu eza || yay -S --noconfirm eza
 sudo pacman -Syu kdenlive virtualbox virtualbox-host-modules-arch
-yay -S --noconfirm dosbox-x jorts
+yay -S --noconfirm dosbox-x
+flatpak install -y flathub page.codeberg.elly_code.jorts
 ```
 
 ## Node.js (nvm)
