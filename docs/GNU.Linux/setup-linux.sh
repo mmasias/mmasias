@@ -332,7 +332,7 @@ install_dependencies() {
             ;;
         atomic)
             # curl, wget, git, zip y unzip suelen venir en la imagen base
-            atomic_layer curl wget git unzip zip || return 1
+            atomic_layer curl wget git-core unzip zip || return 1
             atomic_flatpak || return 1
             success "Dependencias básicas disponibles (Flathub habilitado)"
             ;;
@@ -453,7 +453,7 @@ configure_git() {
                 sudo dnf install -y git
                 ;;
             atomic)
-                atomic_layer git
+                atomic_layer git-core
                 warning "Git estará disponible tras reiniciar. Repite entonces esta opción."
                 return 1
                 ;;
@@ -2155,7 +2155,7 @@ download_repos() {
         case $DISTRO_FAMILY in
             debian) sudo apt install -y git ;;
             rpm) sudo dnf install -y git ;;
-            atomic) atomic_layer git; warning "Reinicia y repite esta opción"; return 1 ;;
+            atomic) atomic_layer git-core; warning "Reinicia y repite esta opción"; return 1 ;;
             arch) sudo pacman -S --noconfirm git ;;
         esac
     fi
