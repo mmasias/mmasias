@@ -20,6 +20,13 @@ NERD_FONTS_VERSION="v3.1.1"
 KDE_DESKTOPS=8
 KONSOLE_FONT="JetBrainsMono NFM,16,-1,5,600,0,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
 
+# Efectos de KWin puramente visuales. No incluye los que se invocan a propósito y no
+# consumen en reposo: zoom, overview, windowview, colorpicker, screenedge, tileseditor...
+KDE_EFFECTS_OFF=(wobblywindows blur contrast backgroundcontrast translucency slide scale
+    squash magiclamp glide sheet fade fadedesktop maximize fullscreen fadingpopups
+    slidingpopups slidingnotifications login logout sessionquit dimscreen blendchanges
+    startupfeedback shakecursor windowaperture dialogparent screentransform kscreen)
+
 # Fedora Atomic (Silverblue, Kinoite, Sway Atomic...): el sistema base es de solo
 # lectura. Los paquetes se superponen con rpm-ostree y no están disponibles hasta
 # reiniciar; las aplicaciones gráficas que lo permiten van por Flatpak.
@@ -1647,6 +1654,46 @@ set_kde_shortcut() {
         "$shortcut,${default:-none},${description:-$action}"
 }
 
+# Quita efectos y animaciones de Plasma. Guarda copia de cada fichero que cambia:
+# para deshacerlo, restaurar las copias .bak-<fecha> y volver a iniciar sesión.
+disable_kde_effects() {
+    if [[ "$(detect_desktop_environment)" != "kde" ]] || ! command -v kwriteconfig6 &> /dev/null; then
+        info "Efectos: solo se configuran en KDE Plasma 6. Omitiendo."
+        return 0
+    fi
+
+    info "Desactivando efectos y animaciones de Plasma..."
+    local stamp effect
+    stamp=$(date +%Y%m%d-%H%M%S)
+
+    # KWin activa algunos efectos sin que figuren en kwinrc: se escriben todos
+    for effect in "${KDE_EFFECTS_OFF[@]}"; do
+        set_kde_option "$stamp" kwinrc Plugins "${effect}Enabled" false
+        # Reconfigurar KWin no descarga lo ya cargado: hay que pedirlo efecto a efecto
+        busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s "$effect" &> /dev/null || true
+    done
+
+    set_kde_option "$stamp" kdeglobals KDE AnimationDurationFactor 0
+    set_kde_option "$stamp" ksplashrc KSplash Engine none
+    set_kde_option "$stamp" ksplashrc KSplash Theme None
+    set_kde_option "$stamp" klaunchrc FeedbackStyle BusyCursor false
+    set_kde_option "$stamp" klaunchrc FeedbackStyle TaskbarButton false
+
+    success "Efectos y animaciones desactivados. Lo que siga animado cambiará al volver a iniciar sesión."
+}
+
+# Escribe una opción solo si cambia, con copia previa del fichero (una por ejecución)
+set_kde_option() {
+    local stamp="$1" file="$2" group="$3" key="$4" value="$5"
+    local path="$HOME/.config/$file"
+    [[ "$(kreadconfig6 --file "$file" --group "$group" --key "$key")" == "$value" ]] && return 0
+    if [[ ! -f "$path.bak-$stamp" ]]; then
+        # Si el fichero aún no existe, la copia queda vacía: ese era su estado
+        if [[ -f "$path" ]]; then cp -p "$path" "$path.bak-$stamp"; else : > "$path.bak-$stamp"; fi
+    fi
+    kwriteconfig6 --notify --file "$file" --group "$group" --key "$key" "$value"
+}
+
 # Perfil de Konsole con la fuente estándar. Si ya hay un perfil por defecto, solo
 # cambia su fuente. Se usa el nombre corto de la familia, que el selector no muestra.
 configure_konsole() {
@@ -2852,6 +2899,7 @@ show_menu() {
     printf "%-45s %s\n" "19) SysInfo" "20) Ver estado"
     printf "%-45s %s\n" "21) Ollama headless (target + modo-texto)" "22) Escritorios y Konsole (KDE)"
     printf "%-45s %s\n" "23) Tailscale" "24) Comprobar Java, Secure Boot y kernels"
+    printf "%-45s %s\n" "25) Quitar efectos y animaciones (KDE)" ""
     printf "%-45s %s\n" "99)  Salir" ""
     echo
     read -p "Ingresa tu opción: " option
@@ -2920,6 +2968,7 @@ show_menu() {
         22) configure_kde_desktops; configure_konsole ;;
         23) install_tailscale ;;
         24) finish_installation ;;
+        25) disable_kde_effects ;;
         99)
             echo "¡Gracias por usar el script!"
             exit 0
