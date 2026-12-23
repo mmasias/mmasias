@@ -16,12 +16,16 @@ NVM_VERSION="v0.40.3"
 NODE_VERSION="24"
 NERD_FONTS_VERSION="v3.1.1"
 
+# Preferencias de escritorio
+KDE_DESKTOPS=8
+KONSOLE_FONT="JetBrainsMono NFM,22,-1,5,600,0,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
+
 # Fedora Atomic (Silverblue, Kinoite, Sway Atomic...): el sistema base es de solo
 # lectura. Los paquetes se superponen con rpm-ostree y no están disponibles hasta
 # reiniciar; las aplicaciones gráficas que lo permiten van por Flatpak.
 ATOMIC_PKGS_JAVA=(java-latest-openjdk java-latest-openjdk-devel graphviz)
 ATOMIC_PKGS_UTILS=(tree htop fastfetch bat fd-find ripgrep tmux vim-enhanced eza gcc gcc-c++ make)
-ATOMIC_PKGS_ALL=(google-chrome-stable code gh terminator plantuml "${ATOMIC_PKGS_JAVA[@]}" "${ATOMIC_PKGS_UTILS[@]}")
+ATOMIC_PKGS_ALL=(google-chrome-stable code gh terminator plantuml tailscale "${ATOMIC_PKGS_JAVA[@]}" "${ATOMIC_PKGS_UTILS[@]}")
 ATOMIC_FLATPAK_UTILS=(com.dosbox_x.DOSBox-X page.codeberg.elly_code.jorts org.kde.kdenlive)
 ATOMIC_DEFER=false  # true: agrupar los paquetes en una única transacción final
 
@@ -1584,6 +1588,191 @@ install_oh_my_posh() {
     success "oh-my-posh instalado correctamente"
 }
 
+# Escritorios virtuales y atajos en KDE Plasma:
+#   Meta+1..8 va al escritorio N; Meta+Shift+1..8 envía allí la ventana activa.
+# Los atajos se escriben en kglobalshortcutsrc y se activan al volver a iniciar sesión:
+# en Wayland viven dentro de kwin y no se recargan de forma fiable en caliente.
+configure_kde_desktops() {
+    if [[ "$(detect_desktop_environment)" != "kde" ]] || ! command -v kwriteconfig6 &> /dev/null; then
+        info "Escritorios virtuales: solo se configuran en KDE Plasma 6. Omitiendo."
+        return 0
+    fi
+
+    info "Configurando $KDE_DESKTOPS escritorios virtuales..."
+
+    local kwin=(org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager)
+    local count i
+    count=$(busctl --user get-property "${kwin[@]}" count 2>/dev/null | awk '{print $2}')
+    if [[ -z "$count" ]]; then
+        error "KWin no responde. Ejecuta esta opción desde una sesión de Plasma."
+        return 1
+    fi
+    for ((i = count + 1; i <= KDE_DESKTOPS; i++)); do
+        busctl --user call "${kwin[@]}" createDesktop us $((i - 1)) "Escritorio $i" > /dev/null || return 1
+    done
+
+    local file="$HOME/.config/kglobalshortcutsrc"
+    local before=""
+    if [ -f "$file" ]; then
+        before=$(cksum < "$file")
+        cp -p "$file" "$file.tmp-setup"
+    fi
+
+    for ((i = 1; i <= KDE_DESKTOPS; i++)); do
+        # Meta+N está asignado de fábrica a la barra de tareas
+        set_kde_shortcut plasmashell "activate task manager entry $i" "none"
+        set_kde_shortcut kwin "Switch to Desktop $i" "Meta+$i"
+        set_kde_shortcut kwin "Window to Desktop $i" "Meta+Shift+$i"
+    done
+
+    if [[ -n "$before" && "$before" != "$(cksum < "$file")" ]]; then
+        mv "$file.tmp-setup" "$file.bak-$(date +%Y%m%d-%H%M%S)"
+        warning "Atajos escritos. Cierra la sesión y vuelve a entrar para activarlos."
+    else
+        rm -f "$file.tmp-setup"
+    fi
+    success "$KDE_DESKTOPS escritorios virtuales configurados"
+}
+
+# Cambia el atajo activo de una acción y conserva su valor por defecto y su descripción.
+# Cada entrada tiene la forma: activo,por defecto,descripción
+set_kde_shortcut() {
+    local group="$1" action="$2" shortcut="$3"
+    local current default description
+    current=$(kreadconfig6 --file kglobalshortcutsrc --group "$group" --key "$action")
+    default=$(printf '%s' "$current" | cut -d, -f2)
+    description=$(printf '%s' "$current" | cut -d, -f3-)
+    [[ "$current" == "$shortcut,"* ]] && return 0
+    kwriteconfig6 --file kglobalshortcutsrc --group "$group" --key "$action" \
+        "$shortcut,${default:-none},${description:-$action}"
+}
+
+# Perfil de Konsole con la fuente estándar. Si ya hay un perfil por defecto, solo
+# cambia su fuente. Se usa el nombre corto de la familia, que el selector no muestra.
+configure_konsole() {
+    if ! command -v konsole &> /dev/null || ! command -v kwriteconfig6 &> /dev/null; then
+        info "Konsole no está instalado. Omitiendo."
+        return 0
+    fi
+
+    if ! fc-list | grep -q "JetBrainsMono NFM"; then
+        warning "Falta JetBrainsMono Nerd Font: instala antes oh-my-posh (opción 14)."
+        return 1
+    fi
+
+    local dir="$HOME/.local/share/konsole"
+    local profile
+    profile=$(kreadconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile)
+    mkdir -p "$dir"
+
+    if [[ -z "$profile" || ! -f "$dir/$profile" ]]; then
+        profile="${USER^}.profile"
+        if [ ! -f "$dir/$profile" ]; then
+            kwriteconfig6 --file "$dir/$profile" --group General --key Name "${USER^}"
+            kwriteconfig6 --file "$dir/$profile" --group General --key Parent "FALLBACK/"
+        fi
+        kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile "$profile"
+    fi
+
+    kwriteconfig6 --file "$dir/$profile" --group Appearance --key Font "$KONSOLE_FONT"
+    success "Perfil de Konsole '${profile%.profile}' configurado. Se aplica en las ventanas nuevas."
+}
+
+install_tailscale() {
+    info "Instalando Tailscale..."
+
+    if ! command -v tailscale &> /dev/null; then
+        case $DISTRO_FAMILY in
+            debian)
+                curl -fsSL https://tailscale.com/install.sh | sh || return 1
+                ;;
+            rpm)
+                if [[ "$DISTRO" == "fedora" ]]; then
+                    sudo dnf install -y tailscale || return 1
+                else
+                    curl -fsSL https://tailscale.com/install.sh | sh || return 1
+                fi
+                ;;
+            atomic)
+                atomic_layer tailscale || return 1
+                ;;
+            arch)
+                sudo pacman -S --noconfirm tailscale || return 1
+                ;;
+        esac
+    fi
+
+    if ! command -v tailscale &> /dev/null; then
+        info "Tailscale estará disponible tras reiniciar. Después: sudo systemctl enable --now tailscaled && sudo tailscale up"
+        return 0
+    fi
+
+    sudo systemctl enable --now tailscaled || return 1
+    success "Tailscale instalado"
+    if ! tailscale status &> /dev/null; then
+        info "Falta iniciar sesión: sudo tailscale up"
+    fi
+}
+
+# Fedora puede traer un java de otra versión como dependencia y darle prioridad:
+# java y javac deben salir del mismo JDK.
+align_java_version() {
+    [[ "$DISTRO_FAMILY" == "rpm" ]] || return 0
+    command -v javac &> /dev/null || return 0
+
+    local jdk_java
+    jdk_java="$(dirname "$(readlink -f "$(command -v javac)")")/java"
+    [[ "$(readlink -f "$(command -v java)")" == "$jdk_java" ]] && return 0
+
+    if sudo alternatives --set java "$jdk_java"; then
+        success "java y javac usan el mismo JDK"
+    else
+        warning "java y javac son de versiones distintas. Corrígelo con: sudo alternatives --config java"
+    fi
+}
+
+# Secure Boot rechaza los módulos de VirtualBox hasta registrar la clave local de akmods.
+check_virtualbox_secure_boot() {
+    [[ "$DISTRO_FAMILY" == "rpm" ]] || return 0
+    rpm -q akmod-VirtualBox &> /dev/null || return 0
+    mokutil --sb-state 2>/dev/null | grep -q "enabled" || return 0
+
+    local cert="/etc/pki/akmods/certs/public_key.der"
+    sudo test -f "$cert" || return 0
+    sudo mokutil --test-key "$cert" 2>/dev/null | grep -q "already enrolled" && return 0
+
+    warning "Secure Boot está activo: VirtualBox no funcionará hasta registrar su clave."
+    info "1. sudo mokutil --import $cert   (inventa una contraseña de un solo uso)"
+    info "2. Reinicia y, en la pantalla azul: Enroll MOK -> Continue -> Yes"
+}
+
+# Un kernel sin initramfs no arranca (visto en Fedora 45 tras una instalación completa).
+check_kernel_initramfs() {
+    [[ "$DISTRO_FAMILY" == "rpm" ]] || return 0
+    command -v dracut &> /dev/null || return 0
+
+    local image version
+    local status=0
+    for image in /boot/vmlinuz-*; do
+        version="${image#/boot/vmlinuz-}"
+        [[ -e "$image" && "$version" != 0-rescue-* ]] || continue
+        if [ ! -f "/boot/initramfs-$version.img" ]; then
+            error "El kernel $version no tiene initramfs. NO reinicies sin ejecutar:"
+            info "sudo dnf reinstall kernel-core-$version"
+            status=1
+        fi
+    done
+    [[ $status -eq 0 ]] && success "Todos los kernels instalados tienen initramfs"
+    return $status
+}
+
+# Lo que esta instalación no puede hacer sola
+finish_installation() {
+    align_java_version
+    check_virtualbox_secure_boot
+    check_kernel_initramfs
+}
+
 # Instalar Node.js via nvm
 install_nodejs() {
     info "Instalando Node.js vía nvm..."
@@ -2460,6 +2649,7 @@ check_status() {
     check_item "bundungun" "bundungun"
     check_item "corral" "corral"
     check_item "Terminator" "terminator" "terminator"
+    check_item "Tailscale" "tailscale" "tailscale"
     if [[ "$DISTRO_FAMILY" != "atomic" ]]; then
         check_item "VirtualBox" "virtualbox"
     fi
@@ -2592,6 +2782,8 @@ install_all_atomic() {
     configure_git
     install_agents  # Incluye layout de Terminator + bundungun
     install_oh_my_posh
+    configure_kde_desktops
+    configure_konsole
     configure_ollama_systemd_target  # no-op si Ollama no está instalado
     configure_modo_texto_launcher
     setup_repos_directory
@@ -2599,6 +2791,7 @@ install_all_atomic() {
     install_spotify
     install_vlc
     install_utilities
+    install_tailscale
     ATOMIC_DEFER=false
 
     if ! atomic_layer "${ATOMIC_PKGS_ALL[@]}"; then
@@ -2657,7 +2850,8 @@ show_menu() {
     printf "%-45s %s\n" "15) Carpeta repo" "16) Descargar repos"
     printf "%-45s %s\n" "17) Limpiar sistema" "18) Quitar bloatware"
     printf "%-45s %s\n" "19) SysInfo" "20) Ver estado"
-    printf "%-45s %s\n" "21) Ollama headless (target + modo-texto)" ""
+    printf "%-45s %s\n" "21) Ollama headless (target + modo-texto)" "22) Escritorios y Konsole (KDE)"
+    printf "%-45s %s\n" "23) Tailscale" "24) Comprobar Java, Secure Boot y kernels"
     printf "%-45s %s\n" "99)  Salir" ""
     echo
     read -p "Ingresa tu opción: " option
@@ -2681,12 +2875,16 @@ show_menu() {
                 install_vlc
                 install_utilities
                 install_oh_my_posh
+                configure_kde_desktops
+                configure_konsole
+                install_tailscale
                 configure_ollama_systemd_target  # no-op si Ollama no está instalado
                 configure_modo_texto_launcher
                 setup_repos_directory
                 download_repos
                 remove_bloatware
                 cleanup_system
+                finish_installation
             fi
             ;;
         2) install_dependencies ;;
@@ -2719,6 +2917,9 @@ show_menu() {
             ;;
         20) check_status ;;
         21) configure_ollama_systemd_target; configure_modo_texto_launcher ;;
+        22) configure_kde_desktops; configure_konsole ;;
+        23) install_tailscale ;;
+        24) finish_installation ;;
         99)
             echo "¡Gracias por usar el script!"
             exit 0
@@ -2768,12 +2969,16 @@ main() {
         install_vlc
         install_utilities
         install_oh_my_posh
+        configure_kde_desktops
+        configure_konsole
+        install_tailscale
         configure_ollama_systemd_target  # no-op si Ollama no está instalado
         configure_modo_texto_launcher
         setup_repos_directory
         download_repos
         remove_bloatware
         cleanup_system
+        finish_installation
         success "¡Instalación completa terminada!"
         exit 0
     fi

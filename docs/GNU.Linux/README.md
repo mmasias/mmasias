@@ -18,6 +18,8 @@ git: manuel@oficina | Chrome | VSCode | Agentes: [C/O/G/Q]/C/H
 15) Carpeta repo                              16) Descargar repos
 17) Limpiar sistema                           18) Quitar bloatware
 19) SysInfo                                   20) Ver estado
+21) Ollama headless (target + modo-texto)     22) Escritorios y Konsole (KDE)
+23) Tailscale                                 24) Comprobar Java, Secure Boot y kernels
 99)  Salir                                    
 
 Ingresa tu opción:
@@ -57,6 +59,9 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 - Java (elige versión), graphviz, PlantUML; VSCode y Antigravity IDE.
 - Node.js v24 vía nvm, agentes de IA (`claude-code`, `gemini-cli`, `codex`, `qwen-code`), utilitarios (tree/htop/fastfetch/bat/fd/rg/tmux/vim/eza), DOSBox-X, Jorts, KDEnLive, VirtualBox.
 - oh-my-posh con temas y Nerd Fonts (FiraCode/Meslo) automáticas.
+- En KDE Plasma 6: 8 escritorios virtuales con `Meta+1..8` (ir) y `Meta+Shift+1..8` (enviar la ventana), activos al volver a iniciar sesión, y perfil de Konsole con JetBrainsMono a 22 pt.
+- Tailscale (instala y activa el servicio; el inicio de sesión es manual: `sudo tailscale up`).
+- En Fedora, al terminar: iguala las versiones de `java` y `javac`, avisa si falta registrar la clave de VirtualBox en Secure Boot y comprueba que todos los kernels tienen initramfs antes de reiniciar.
 - Crea `~/misRepos`, puede clonar/actualizar tus repos de clase y dejar el terminal apuntando allí.
 - Limpieza de bloatware (Firefox, LibreOffice, Thunderbird) opcional y limpieza de paquetes/cache.
 
@@ -108,9 +113,9 @@ corral --reset    # ademas de los logs, borra output.md/output-<job_id>.md y el 
 
 Por defecto `corral` empieza en limpio — evita confundir actividad de una sesión vieja con la de ahora (el caso de uso más común al abrir el layout). `--history` es el opt-in para cuando sí quieres ver el pasado (depurar el error de un job de hace días, por ejemplo). `--reset` es más agresivo: además de los logs, borra los resultados (`output*.md`) de cada becario en `~/misRepos/corral/<agente>/` y `~/.local/share/corral/jobs_<agente>.json` (el registro que usa `base.py` para reconstruir jobs tras un reinicio del servidor).
 
-> Desplegar los servidores MCP de CORRAL en sí (`~/mcp-servers/*_mcp.py`, registro en la config de Claude Code) queda fuera del alcance de este script — es responsabilidad de `myClaudeContext`. `corral` asume que ya están ahí.
+> Desplegar los servidores MCP de CORRAL en sí (`~/mcp-servers/*_mcp.py`, registro en la config de Claude Code) queda fuera del alcance de este script — es responsabilidad de `myClaudeContext`, cuyo `bootstrap.sh` se ejecuta después de este. `corral` asume que ya están ahí.
 
-### Verificación de estado (Opción 22)
+### Verificación de estado (Opción 20)
 
 El script incluye una función completa de diagnóstico que muestra el estado de instalación de todos los componentes:
 
@@ -177,7 +182,7 @@ Esto evita problemas al firmar commits con GPG en diferentes entornos gráficos.
 
 ### Limpieza de configuración GPG
 
-La opción de limpieza de sistema (19) incluye una función que:
+La opción de limpieza de sistema (17) incluye una función que:
 
 - Detecta entradas duplicadas en `~/.gnupg/gpg-agent.conf`
 - Mantiene solo los últimos valores configurados de cada parámetro
