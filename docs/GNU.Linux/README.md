@@ -20,6 +20,7 @@ git: manuel@oficina | Chrome | VSCode | Agentes: [C/O/G/Q]/C/H
 19) SysInfo                                   20) Ver estado
 21) Ollama headless (target + modo-texto)     22) Escritorios y Konsole (KDE)
 23) Tailscale                                 24) Comprobar Java, Secure Boot y kernels
+25) Quitar efectos y animaciones (KDE)
 99)  Salir                                    
 
 Ingresa tu opción:
@@ -60,6 +61,7 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 - Node.js v24 vía nvm, agentes de IA (`claude-code`, `gemini-cli`, `codex`, `qwen-code`), utilitarios (tree/htop/fastfetch/bat/fd/rg/tmux/vim/eza), DOSBox-X, Jorts, KDEnLive, VirtualBox.
 - oh-my-posh con temas y Nerd Fonts (FiraCode/Meslo) automáticas.
 - En KDE Plasma 6: 8 escritorios virtuales con `Meta+1..8` (ir) y `Meta+Shift+1..8` (enviar la ventana), activos al volver a iniciar sesión, y perfil de Konsole con JetBrainsMono a 16 pt.
+- Opcional en KDE Plasma 6 (opción 25, fuera de "Todo!"): desactiva efectos de KWin, animaciones, pantalla de bienvenida y cursor de arranque, con copia previa de la configuración.
 - Tailscale (instala y activa el servicio; el inicio de sesión es manual: `sudo tailscale up`).
 - En Fedora, al terminar: iguala las versiones de `java` y `javac`, avisa si falta registrar la clave de VirtualBox en Secure Boot y comprueba que todos los kernels tienen initramfs antes de reiniciar.
 - Crea `~/misRepos`, puede clonar/actualizar tus repos de clase y dejar el terminal apuntando allí.
