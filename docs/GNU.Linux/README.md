@@ -59,7 +59,7 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 - Java (elige versión), graphviz, PlantUML; VSCode y Antigravity IDE.
 - Node.js v24 vía nvm, agentes de IA (`claude-code`, `gemini-cli`, `codex`, `qwen-code`), utilitarios (tree/htop/fastfetch/bat/fd/rg/tmux/vim/eza), DOSBox-X, Jorts, KDEnLive, VirtualBox.
 - oh-my-posh con temas y Nerd Fonts (FiraCode/Meslo) automáticas.
-- En KDE Plasma 6: 8 escritorios virtuales con `Meta+1..8` (ir) y `Meta+Shift+1..8` (enviar la ventana), activos al volver a iniciar sesión, y perfil de Konsole con JetBrainsMono a 22 pt.
+- En KDE Plasma 6: 8 escritorios virtuales con `Meta+1..8` (ir) y `Meta+Shift+1..8` (enviar la ventana), activos al volver a iniciar sesión, y perfil de Konsole con JetBrainsMono a 16 pt.
 - Tailscale (instala y activa el servicio; el inicio de sesión es manual: `sudo tailscale up`).
 - En Fedora, al terminar: iguala las versiones de `java` y `javac`, avisa si falta registrar la clave de VirtualBox en Secure Boot y comprueba que todos los kernels tienen initramfs antes de reiniciar.
 - Crea `~/misRepos`, puede clonar/actualizar tus repos de clase y dejar el terminal apuntando allí.

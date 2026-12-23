@@ -18,7 +18,7 @@ NERD_FONTS_VERSION="v3.1.1"
 
 # Preferencias de escritorio
 KDE_DESKTOPS=8
-KONSOLE_FONT="JetBrainsMono NFM,22,-1,5,600,0,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
+KONSOLE_FONT="JetBrainsMono NFM,16,-1,5,600,0,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
 
 # Fedora Atomic (Silverblue, Kinoite, Sway Atomic...): el sistema base es de solo
 # lectura. Los paquetes se superponen con rpm-ostree y no están disponibles hasta
