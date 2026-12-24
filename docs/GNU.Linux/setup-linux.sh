@@ -1694,6 +1694,50 @@ set_kde_option() {
     kwriteconfig6 --notify --file "$file" --group "$group" --key "$key" "$value"
 }
 
+# Meta+Shift+S selecciona una región, captura al soltar el ratón y copia la imagen al
+# portapapeles. El atajo venía de fábrica en "Iniciar Spectacle", que se queda con Impr Pant.
+configure_spectacle() {
+    if [[ "$(detect_desktop_environment)" != "kde" ]] || ! command -v kwriteconfig6 &> /dev/null \
+        || ! command -v spectacle &> /dev/null; then
+        info "Spectacle: solo se configura en KDE Plasma 6 y si está instalado. Omitiendo."
+        return 0
+    fi
+
+    local stamp
+    stamp=$(date +%Y%m%d-%H%M%S)
+    set_kde_option "$stamp" spectaclerc General clipboardGroup PostScreenshotCopyImage
+    set_kde_option "$stamp" spectaclerc General useReleaseToCapture true
+
+    # Los atajos de aplicaciones van en un grupo anidado y solo guardan las teclas,
+    # separadas por tabuladores. Se conservan las que no sean Meta+Shift+S.
+    local file="$HOME/.config/kglobalshortcutsrc"
+    local group=(--file kglobalshortcutsrc --group services --group org.kde.spectacle.desktop)
+    local keys="Meta+Shift+S" tab=$'\t'
+    local region launch new_region new_launch
+    region=$(kreadconfig6 "${group[@]}" --key RectangularRegionScreenShot)
+    launch=$(kreadconfig6 "${group[@]}" --key _launch)
+
+    new_region="$region"
+    if [[ -z "$region" || "$region" == "none" ]]; then
+        new_region="$keys"
+    elif [[ "$tab$region$tab" != *"$tab$keys$tab"* ]]; then
+        new_region="$region$tab$keys"
+    fi
+    new_launch="$tab${launch:-Print}$tab"
+    new_launch="${new_launch/"$tab$keys$tab"/$tab}"
+    new_launch="${new_launch#"$tab"}"
+    new_launch="${new_launch%"$tab"}"
+    new_launch="${new_launch:-none}"
+
+    if [[ "$region" != "$new_region" || "$launch" != "$new_launch" ]]; then
+        if [[ -f "$file" && ! -f "$file.bak-$stamp" ]]; then cp -p "$file" "$file.bak-$stamp"; fi
+        kwriteconfig6 "${group[@]}" --key _launch "$new_launch"
+        kwriteconfig6 "${group[@]}" --key RectangularRegionScreenShot "$new_region"
+        warning "Atajo de Spectacle escrito. Cierra la sesión y vuelve a entrar para activarlo."
+    fi
+    success "Spectacle: Meta+Shift+S copia una región al portapapeles"
+}
+
 # Perfil de Konsole con la fuente estándar. Si ya hay un perfil por defecto, solo
 # cambia su fuente. Se usa el nombre corto de la familia, que el selector no muestra.
 configure_konsole() {
@@ -2831,6 +2875,7 @@ install_all_atomic() {
     install_oh_my_posh
     configure_kde_desktops
     configure_konsole
+    configure_spectacle
     configure_ollama_systemd_target  # no-op si Ollama no está instalado
     configure_modo_texto_launcher
     setup_repos_directory
@@ -2897,7 +2942,7 @@ show_menu() {
     printf "%-45s %s\n" "15) Carpeta repo" "16) Descargar repos"
     printf "%-45s %s\n" "17) Limpiar sistema" "18) Quitar bloatware"
     printf "%-45s %s\n" "19) SysInfo" "20) Ver estado"
-    printf "%-45s %s\n" "21) Ollama headless (target + modo-texto)" "22) Escritorios y Konsole (KDE)"
+    printf "%-45s %s\n" "21) Ollama headless (target + modo-texto)" "22) Escritorios, Konsole y capturas (KDE)"
     printf "%-45s %s\n" "23) Tailscale" "24) Comprobar Java, Secure Boot y kernels"
     printf "%-45s %s\n" "25) Quitar efectos y animaciones (KDE)" ""
     printf "%-45s %s\n" "99)  Salir" ""
@@ -2925,6 +2970,7 @@ show_menu() {
                 install_oh_my_posh
                 configure_kde_desktops
                 configure_konsole
+                configure_spectacle
                 install_tailscale
                 configure_ollama_systemd_target  # no-op si Ollama no está instalado
                 configure_modo_texto_launcher
@@ -2965,7 +3011,7 @@ show_menu() {
             ;;
         20) check_status ;;
         21) configure_ollama_systemd_target; configure_modo_texto_launcher ;;
-        22) configure_kde_desktops; configure_konsole ;;
+        22) configure_kde_desktops; configure_konsole; configure_spectacle ;;
         23) install_tailscale ;;
         24) finish_installation ;;
         25) disable_kde_effects ;;
@@ -3020,6 +3066,7 @@ main() {
         install_oh_my_posh
         configure_kde_desktops
         configure_konsole
+        configure_spectacle
         install_tailscale
         configure_ollama_systemd_target  # no-op si Ollama no está instalado
         configure_modo_texto_launcher
