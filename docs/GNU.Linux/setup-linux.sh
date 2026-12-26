@@ -16,6 +16,9 @@ NVM_VERSION="v0.40.3"
 NODE_VERSION="24"
 NERD_FONTS_VERSION="v3.1.1"
 
+# Repositorio privado con el contexto de los agentes de IA
+CONTEXT_REPO="mmasias/myClaudeContext"
+
 # Preferencias de escritorio
 KDE_DESKTOPS=8
 KONSOLE_FONT="JetBrainsMono NFM,16,-1,5,600,0,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
@@ -26,15 +29,6 @@ KDE_EFFECTS_OFF=(wobblywindows blur contrast backgroundcontrast translucency sli
     squash magiclamp glide sheet fade fadedesktop maximize fullscreen fadingpopups
     slidingpopups slidingnotifications login logout sessionquit dimscreen blendchanges
     startupfeedback shakecursor windowaperture dialogparent screentransform kscreen)
-
-# Fedora Atomic (Silverblue, Kinoite, Sway Atomic...): el sistema base es de solo
-# lectura. Los paquetes se superponen con rpm-ostree y no están disponibles hasta
-# reiniciar; las aplicaciones gráficas que lo permiten van por Flatpak.
-ATOMIC_PKGS_JAVA=(java-latest-openjdk java-latest-openjdk-devel graphviz)
-ATOMIC_PKGS_UTILS=(tree htop fastfetch bat fd-find ripgrep tmux vim-enhanced eza gcc gcc-c++ make)
-ATOMIC_PKGS_ALL=(google-chrome-stable code gh terminator plantuml tailscale "${ATOMIC_PKGS_JAVA[@]}" "${ATOMIC_PKGS_UTILS[@]}")
-ATOMIC_FLATPAK_UTILS=(com.dosbox_x.DOSBox-X page.codeberg.elly_code.jorts org.kde.kdenlive)
-ATOMIC_DEFER=false  # true: agrupar los paquetes en una única transacción final
 
 # Función para mostrar mensajes informativos
 info() {
@@ -56,9 +50,9 @@ warning() {
     echo -e "${YELLOW}[WARNING]${NC} $1"
 }
 
-# Función para pausar la ejecución y pedir confirmación
+# Función para pausar la ejecución y pedir confirmación. $1 (opcional): pregunta
 confirm() {
-    read -p "¿Deseas continuar? (s/n): " response
+    read -p "${1:-¿Deseas continuar?} (s/n): " response
     case "$response" in
         [sS]) 
             return 0
@@ -111,12 +105,6 @@ ensure_flatpak() {
             rpm)
                 sudo dnf install -y flatpak
                 ;;
-            atomic)
-                atomic_layer flatpak
-                ;;
-            arch)
-                sudo pacman -S --noconfirm flatpak
-                ;;
         esac
     fi
 
@@ -128,108 +116,6 @@ ensure_flatpak() {
     fi
 }
 
-# ¿Está el paquete pedido en el próximo despliegue de rpm-ostree?
-atomic_is_queued() {
-    rpm-ostree status --json 2>/dev/null |
-        jq -e --arg p "$1" '.deployments[0]["requested-packages"] // [] | index($p) != null' > /dev/null
-}
-
-# ¿Hay un despliegue preparado que se activará al reiniciar?
-atomic_reboot_pending() {
-    rpm-ostree status --json 2>/dev/null | jq -e '.deployments[0].booted == false' > /dev/null
-}
-
-atomic_reboot_notice() {
-    if atomic_reboot_pending; then
-        echo
-        warning "Hay cambios preparados que NO estarán disponibles hasta reiniciar: systemctl reboot"
-    fi
-}
-
-# Repositorios de terceros necesarios para los paquetes indicados
-atomic_add_repos() {
-    local pkg
-    for pkg in "$@"; do
-        case "$pkg" in
-            google-chrome-stable)
-                sudo tee /etc/yum.repos.d/google-chrome.repo > /dev/null <<'EOF' || return 1
-[google-chrome]
-name=google-chrome
-baseurl=https://dl.google.com/linux/chrome/rpm/stable/x86_64
-enabled=1
-gpgcheck=1
-gpgkey=https://dl.google.com/linux/linux_signing_key.pub
-EOF
-                ;;
-            code)
-                sudo tee /etc/yum.repos.d/vscode.repo > /dev/null <<'EOF' || return 1
-[code]
-name=Visual Studio Code
-baseurl=https://packages.microsoft.com/yumrepos/vscode
-enabled=1
-gpgcheck=1
-gpgkey=https://packages.microsoft.com/keys/microsoft.asc
-EOF
-                ;;
-        esac
-    done
-}
-
-# Superponer paquetes con rpm-ostree en una sola transacción. Omite los que ya están
-# (rpm-ostree aborta todo si uno de ellos viene en la imagen base) y los ya preparados.
-atomic_layer() {
-    local pkg
-    local missing=()
-
-    for pkg in "$@"; do
-        if ! rpm -q --whatprovides "$pkg" &> /dev/null && ! atomic_is_queued "$pkg"; then
-            missing+=("$pkg")
-        fi
-    done
-
-    if [[ ${#missing[@]} -eq 0 ]]; then
-        success "Ya instalado o preparado para el próximo reinicio: $*"
-        return 0
-    fi
-
-    if [[ "$ATOMIC_DEFER" == true ]]; then
-        info "Se instalará al final, junto con el resto: ${missing[*]}"
-        return 0
-    fi
-
-    info "Superponiendo con rpm-ostree (puede tardar varios minutos): ${missing[*]}"
-    if atomic_add_repos "${missing[@]}" && sudo rpm-ostree install -y --idempotent "${missing[@]}"; then
-        success "Preparado para el próximo reinicio: ${missing[*]}"
-    else
-        error "rpm-ostree no pudo preparar: ${missing[*]}"
-        return 1
-    fi
-}
-
-# Instalar aplicaciones desde Flathub
-atomic_flatpak() {
-    local app
-    local failed=0
-
-    if ! sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo; then
-        error "No se pudo añadir Flathub"
-        return 1
-    fi
-
-    for app in "$@"; do
-        if flatpak info "$app" &> /dev/null; then
-            success "$app ya está instalado"
-        elif sudo flatpak install -y flathub "$app"; then
-            success "$app instalado correctamente"
-        else
-            error "No se pudo instalar $app"
-            failed=1
-        fi
-    done
-
-    return $failed
-}
-
 # Detectar el tipo de distribución - MEJORADO
 detect_distro() {
     if [ -f /etc/os-release ]; then
@@ -238,9 +124,7 @@ detect_distro() {
         DISTRO_FAMILY=""
 
         # Determinar la familia de la distribución con casos adicionales
-        if [[ "$ID" == "manjaro" || "$ID" == "arch" || "$ID" == "endeavouros" || "$ID_LIKE" == *"arch"* ]]; then
-            DISTRO_FAMILY="arch"
-        elif [[ "$ID" == "ubuntu" || "$ID" == "debian" || "$ID" == "linuxmint" || "$ID" == "elementary" || "$ID" == "pop" || "$ID" == "zorin" || "$ID_LIKE" == *"debian"* || "$ID_LIKE" == *"ubuntu"* ]]; then
+        if [[ "$ID" == "ubuntu" || "$ID" == "debian" || "$ID" == "linuxmint" || "$ID" == "elementary" || "$ID" == "pop" || "$ID" == "zorin" || "$ID_LIKE" == *"debian"* || "$ID_LIKE" == *"ubuntu"* ]]; then
             DISTRO_FAMILY="debian"
         elif [[ "$ID" == "fedora" || "$ID" == "rhel" || "$ID" == "centos" || "$ID" == "rocky" || "$ID" == "almalinux" || "$ID_LIKE" == *"fedora"* || "$ID_LIKE" == *"rhel"* ]]; then
             DISTRO_FAMILY="rpm"
@@ -253,22 +137,10 @@ detect_distro() {
             elif command -v dnf &> /dev/null; then
                 DISTRO_FAMILY="rpm"
                 info "Detectado gestor dnf, asumiendo familia RPM"
-            elif command -v yum &> /dev/null; then
-                DISTRO_FAMILY="rpm"
-                info "Detectado gestor yum, asumiendo familia RPM"
-            elif command -v pacman &> /dev/null; then
-                DISTRO_FAMILY="arch"
-                info "Detectado gestor pacman, asumiendo familia Arch"
             else
-                error "No se pudo determinar el gestor de paquetes de la distribución"
+                error "Este script solo admite distribuciones con apt o dnf"
                 exit 1
             fi
-        fi
-
-        # Fedora Atomic comparte ID=fedora, pero no usa dnf. Se exige rpm-ostree para
-        # no confundirse dentro de un contenedor (toolbox/distrobox)
-        if [[ "$DISTRO_FAMILY" == "rpm" && -e /run/ostree-booted ]] && command -v rpm-ostree &> /dev/null; then
-            DISTRO_FAMILY="atomic"
         fi
 
         success "Distribución detectada: $DISTRO (Familia: $DISTRO_FAMILY)"
@@ -319,7 +191,7 @@ install_dependencies() {
             sudo apt update
 
             # Instalar herramientas básicas (incluyendo curl y gdebi)
-            sudo apt install -y curl wget git unzip zip software-properties-common apt-transport-https ca-certificates gnupg lsb-release gdebi-core
+            sudo apt install -y curl wget git unzip zip software-properties-common apt-transport-https ca-certificates gnupg lsb-release gdebi-core jq python3-venv
 
             # Verificar si universe está habilitado en Ubuntu
             if [[ "$DISTRO" == "ubuntu" ]]; then
@@ -334,37 +206,10 @@ install_dependencies() {
             sudo dnf check-update || true  # No fallar si no hay actualizaciones
 
             # Instalar herramientas básicas (incluyendo curl)
-            sudo dnf install -y curl wget git unzip zip dnf-plugins-core
+            sudo dnf install -y curl wget git unzip zip dnf-plugins-core jq
 
             # Habilitar RPM Fusion en Fedora
             install_rpmfusion
-
-            success "Dependencias básicas instaladas (incluyendo curl)"
-            ;;
-        atomic)
-            # curl, wget, git, zip y unzip suelen venir en la imagen base
-            atomic_layer curl wget git-core unzip zip || return 1
-            atomic_flatpak || return 1
-            success "Dependencias básicas disponibles (Flathub habilitado)"
-            ;;
-        arch)
-            info "Actualizando sistema..."
-            sudo pacman -Syu --noconfirm
-
-            sudo pacman -S --noconfirm curl wget git unzip zip base-devel
-
-            # Instalar yay si no está instalado
-            if ! command -v yay &> /dev/null; then
-                info "Instalando yay para acceso a AUR..."
-                git clone https://aur.archlinux.org/yay-git.git /tmp/yay-git
-                cd /tmp/yay-git
-                makepkg -si --noconfirm
-                cd - > /dev/null
-                rm -rf /tmp/yay-git
-                success "yay instalado correctamente"
-            else
-                info "yay ya está instalado"
-            fi
 
             success "Dependencias básicas instaladas (incluyendo curl)"
             ;;
@@ -415,13 +260,6 @@ EOF
                 sudo dnf install -y google-chrome-stable
                 success "Google Chrome instalado correctamente"
                 ;;
-            atomic)
-                atomic_layer google-chrome-stable || return 1
-                ;;
-            arch)
-                yay -S --noconfirm google-chrome
-                success "Google Chrome instalado correctamente"
-                ;;
         esac
     fi
 }
@@ -430,11 +268,6 @@ EOF
 install_browsers() {
     info "Instalando Google Chrome..."
     install_chrome
-
-    if [[ "$DISTRO_FAMILY" == "atomic" ]] && ! command -v google-chrome &> /dev/null; then
-        info "Chrome estará disponible tras reiniciar. Repite entonces esta opción para configurarlo."
-        return 0
-    fi
 
     success "Navegador instalado correctamente"
 
@@ -462,14 +295,6 @@ configure_git() {
                 ;;
             rpm)
                 sudo dnf install -y git
-                ;;
-            atomic)
-                atomic_layer git-core
-                warning "Git estará disponible tras reiniciar. Repite entonces esta opción."
-                return 1
-                ;;
-            arch)
-                sudo pacman -S --noconfirm git
                 ;;
         esac
     fi
@@ -553,12 +378,6 @@ install_jdk() {
         rpm)
             sudo dnf install -y java-latest-openjdk-devel java-latest-openjdk
             ;;
-        atomic)
-            atomic_layer java-latest-openjdk java-latest-openjdk-devel || return 1
-            ;;
-        arch)
-            sudo pacman -S --noconfirm jdk-openjdk openjdk-doc
-            ;;
     esac
     
     # Mostrar versión instalada
@@ -570,12 +389,6 @@ install_jdk() {
 
 # Instalar JDK y graphviz juntos
 install_jdk_and_graphviz() {
-    # En Fedora Atomic, ambos en una sola transacción
-    if [[ "$DISTRO_FAMILY" == "atomic" ]]; then
-        atomic_layer "${ATOMIC_PKGS_JAVA[@]}"
-        return
-    fi
-
     install_jdk
 
     info "Instalando graphviz..."
@@ -586,9 +399,6 @@ install_jdk_and_graphviz() {
             ;;
         rpm)
             sudo dnf install -y graphviz
-            ;;
-        arch)
-            sudo pacman -S --noconfirm graphviz
             ;;
     esac
 
@@ -603,12 +413,6 @@ install_plantuml() {
     if command -v plantuml &> /dev/null; then
         success "PlantUML ya está instalado"
         return 0
-    fi
-
-    # En Fedora Atomic, todo en una transacción (Java no aparece hasta reiniciar)
-    if [[ "$DISTRO_FAMILY" == "atomic" ]]; then
-        atomic_layer "${ATOMIC_PKGS_JAVA[@]}" plantuml
-        return
     fi
 
     # Verificar dependencias: Java y graphviz
@@ -631,9 +435,6 @@ install_plantuml() {
             rpm)
                 sudo dnf install -y graphviz
                 ;;
-            arch)
-                sudo pacman -S --noconfirm graphviz
-                ;;
         esac
     fi
 
@@ -650,15 +451,6 @@ install_plantuml() {
         rpm)
             # Intentar instalar desde repositorio
             if sudo dnf install -y plantuml; then
-                success "PlantUML instalado correctamente desde repositorio"
-                return 0
-            else
-                warning "PlantUML no disponible en repositorio, instalando manualmente..."
-            fi
-            ;;
-        arch)
-            # En Arch, PlantUML suele estar disponible
-            if sudo pacman -S --noconfirm plantuml; then
                 success "PlantUML instalado correctamente desde repositorio"
                 return 0
             else
@@ -757,14 +549,6 @@ install_vscode() {
             sudo dnf check-update
             sudo dnf install -y code
             ;;
-        atomic)
-            # RPM y no Flatpak: así ve el Node, el Java y el terminal del sistema
-            atomic_layer code
-            return
-            ;;
-        arch)
-            yay -S --noconfirm visual-studio-code-bin
-            ;;
     esac
     
     success "Visual Studio Code instalado correctamente"
@@ -850,20 +634,6 @@ install_spotify() {
             info "Puedes instalarlo manualmente desde: https://www.spotify.com/download/linux/"
             return 1
             ;;
-        atomic)
-            atomic_flatpak com.spotify.Client
-            return
-            ;;
-        arch)
-            if yay -S --noconfirm spotify; then
-                success "Spotify instalado correctamente desde AUR"
-                return 0
-            else
-                error "No se pudo instalar Spotify desde AUR"
-                info "Puedes instalarlo manualmente desde: https://www.spotify.com/download/linux/"
-                return 1
-            fi
-            ;;
     esac
 }
 
@@ -880,19 +650,55 @@ install_vlc() {
             install_rpmfusion
             sudo dnf install -y vlc
             ;;
-        atomic)
-            atomic_flatpak org.videolan.VLC
-            return
-            ;;
-        arch)
-            sudo pacman -S --noconfirm vlc
-            ;;
     esac
 
     success "VLC instalado correctamente"
 }
 
-# Instalar agentes de IA (Claude Code, Gemini CLI, Codex) - CONSOLIDADO
+# Instala un agente publicado en npm. $1: nombre  $2: paquete  $3: orden para ejecutarlo
+install_npm_agent() {
+    info "Instalando $1..."
+    if npm list -g "$2" &> /dev/null; then
+        success "$1 ya está instalado"
+    elif npm install -g "$2" && npm list -g "$2" &> /dev/null; then
+        success "$1 instalado correctamente"
+        info "Ejecutar con: $3"
+    else
+        error "No se pudo instalar $1"
+        return 1
+    fi
+}
+
+# Mistral Vibe es una herramienta de Python: va con uv, en su propio entorno y sin sudo
+install_vibe() {
+    info "Instalando Mistral Vibe..."
+
+    # uv y vibe quedan en ~/.local/bin, que en un sistema recién instalado puede no estar en el PATH
+    ensure_local_bin_in_path
+    export PATH="$HOME/.local/bin:$PATH"
+
+    if command -v vibe &> /dev/null; then
+        success "Mistral Vibe ya está instalado"
+        return 0
+    fi
+
+    if ! command -v uv &> /dev/null; then
+        info "Instalando uv..."
+        if [[ "$DISTRO_FAMILY" != "rpm" ]] || ! sudo dnf install -y uv; then
+            curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+        fi
+    fi
+
+    if uv tool install mistral-vibe && command -v vibe &> /dev/null; then
+        success "Mistral Vibe instalado correctamente"
+        info "Ejecutar con: vibe"
+    else
+        error "No se pudo instalar Mistral Vibe"
+        return 1
+    fi
+}
+
+# Instalar agentes de IA (Claude Code, Mistral Vibe, OpenCode) y su espacio de trabajo
 install_agents() {
     info "Instalando agentes de IA..."
 
@@ -911,147 +717,30 @@ install_agents() {
     export NVM_DIR="$HOME/.nvm"
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
-    # Array con los agentes disponibles
-    declare -A agents=(
-        ["claude-code"]="@anthropic-ai/claude-code"
-        ["gemini-cli"]="@google/gemini-cli"
-        ["codex"]="@openai/codex"
-        ["qwen-code"]="@qwen-code/qwen-code"
-    )
-
     # Preguntar qué agentes instalar
+    local agent_choice
     echo
     info "¿Qué agentes deseas instalar?"
     echo "1) Claude Code"
-    echo "2) Gemini CLI"
-    echo "3) Codex"
-    echo "4) Qwen Code"
-    echo "5) OpenCode AI"
-    echo "6) Coding Helper (Z.ai)"
-    echo "7) Todos"
-    read -p "Selecciona (1-7, o varios separados por comas): " agent_choice
+    echo "2) Mistral Vibe"
+    echo "3) OpenCode"
+    echo "4) Coding Helper (Z.ai)"
+    echo "5) Todos"
+    read -p "Selecciona (1-5, o varios separados por comas; Enter = todos): " agent_choice
+    [[ -z "$agent_choice" || "${agent_choice,,}" == *5* || "${agent_choice,,}" == *todos* ]] && agent_choice="1,2,3,4"
 
-    # Determinar qué instalar
-    install_claude=false
-    install_gemini=false
-    install_codex_agent=false
-    install_qwen=false
-    install_opencode=false
-    install_coding_helper=false
-
-    case $agent_choice in
-        *7*|*"todos"*|*"Todos"*)
-            install_claude=true
-            install_gemini=true
-            install_codex_agent=true
-            install_qwen=true
-            install_opencode=true
-            install_coding_helper=true
-            ;;
-        *)
-            [[ $agent_choice == *1* ]] && install_claude=true
-            [[ $agent_choice == *2* ]] && install_gemini=true
-            [[ $agent_choice == *3* ]] && install_codex_agent=true
-            [[ $agent_choice == *4* ]] && install_qwen=true
-            [[ $agent_choice == *5* ]] && install_opencode=true
-            [[ $agent_choice == *6* ]] && install_coding_helper=true
-            ;;
-    esac
-
-    # Instalar Claude Code
-    if [ "$install_claude" = true ]; then
-        info "Instalando Claude Code..."
-        if npm list -g @anthropic-ai/claude-code &> /dev/null; then
-            success "Claude Code ya está instalado"
-        else
-            npm install -g @anthropic-ai/claude-code
-            if npm list -g @anthropic-ai/claude-code &> /dev/null; then
-                success "Claude Code instalado correctamente"
-                info "Ejecutar con: claude-code"
-            else
-                error "No se pudo instalar Claude Code"
-            fi
-        fi
+    local failed=0
+    if [[ $agent_choice == *1* ]]; then
+        install_npm_agent "Claude Code" "@anthropic-ai/claude-code" "claude" || failed=1
     fi
-
-    # Instalar Gemini CLI
-    if [ "$install_gemini" = true ]; then
-        info "Instalando Gemini CLI..."
-        if npm list -g @google/gemini-cli &> /dev/null; then
-            success "Gemini CLI ya está instalado"
-        else
-            npm install -g @google/gemini-cli
-            if npm list -g @google/gemini-cli &> /dev/null; then
-                success "Gemini CLI instalado correctamente"
-                info "Ejecutar con: gemini-cli"
-            else
-                error "No se pudo instalar Gemini CLI"
-            fi
-        fi
+    if [[ $agent_choice == *2* ]]; then
+        install_vibe || failed=1
     fi
-
-    # Instalar Codex
-    if [ "$install_codex_agent" = true ]; then
-        info "Instalando Codex..."
-        if npm list -g @openai/codex &> /dev/null; then
-            success "Codex ya está instalado"
-        else
-            npm install -g @openai/codex
-            if npm list -g @openai/codex &> /dev/null; then
-                success "Codex instalado correctamente"
-                info "Ejecutar con: codex"
-            else
-                error "No se pudo instalar Codex"
-            fi
-        fi
+    if [[ $agent_choice == *3* ]]; then
+        install_npm_agent "OpenCode" "opencode-ai" "opencode" || failed=1
     fi
-
-    # Instalar Qwen Code
-    if [ "$install_qwen" = true ]; then
-        info "Instalando Qwen Code..."
-        if npm list -g @qwen-code/qwen-code &> /dev/null; then
-            success "Qwen Code ya está instalado"
-        else
-            npm install -g @qwen-code/qwen-code@latest
-            if npm list -g @qwen-code/qwen-code &> /dev/null; then
-                success "Qwen Code instalado correctamente"
-                info "Ejecutar con: qwen-code"
-            else
-                error "No se pudo instalar Qwen Code"
-            fi
-        fi
-    fi
-
-    # Instalar OpenCode AI
-    if [ "$install_opencode" = true ]; then
-        info "Instalando OpenCode AI..."
-        if npm list -g opencode-ai &> /dev/null; then
-            success "OpenCode AI ya está instalado"
-        else
-            npm install -g opencode-ai
-            if npm list -g opencode-ai &> /dev/null; then
-                success "OpenCode AI instalado correctamente"
-                info "Ejecutar con: opencode"
-            else
-                error "No se pudo instalar OpenCode AI"
-            fi
-        fi
-    fi
-
-    # Instalar Coding Helper (Z.ai)
-    if [ "$install_coding_helper" = true ]; then
-        info "Instalando Coding Helper (Z.ai)..."
-        if npm list -g @z_ai/coding-helper &> /dev/null; then
-            success "Coding Helper ya está instalado"
-        else
-            npm install -g @z_ai/coding-helper
-            if npm list -g @z_ai/coding-helper &> /dev/null; then
-                success "Coding Helper instalado correctamente"
-                info "Ejecutar con: npx @z_ai/coding-helper"
-            else
-                error "No se pudo instalar Coding Helper"
-            fi
-        fi
+    if [[ $agent_choice == *4* ]]; then
+        install_npm_agent "Coding Helper" "@z_ai/coding-helper" "npx @z_ai/coding-helper" || failed=1
     fi
 
     # Instalar y configurar Terminator con layout sabios + bundungun
@@ -1073,7 +762,12 @@ install_agents() {
         warning "Los agentes están instalados pero bundungun no estará disponible."
     fi
 
-    success "Agentes de IA configurados correctamente"
+    if [[ $failed -eq 0 ]]; then
+        success "Agentes de IA configurados correctamente"
+    else
+        warning "Algún agente no se instaló: revisa los errores y repite la opción 8"
+        return 1
+    fi
 }
 
 # Configurar layout y perfil de Terminator
@@ -1125,42 +819,30 @@ configure_terminator_layout() {
       order = 0
       position = 958
       ratio = 0.5002610966057441
-    [[[child2]]]
-      type = VPaned
-      parent = child1
-      order = 0
-      position = 605
-      ratio = 0.6
-    [[[terminal3]]]
+    [[[terminal2]]]
       type = Terminal
-      parent = child2
+      parent = child1
       order = 0
       profile = default
       command = 'bash -c "source ~/.nvm/nvm.sh && claude"'
-    [[[terminal4]]]
-      type = Terminal
-      parent = child2
-      order = 1
-      profile = default
-      command = 'bash -c "source ~/.nvm/nvm.sh && gemini"'
-    [[[child5]]]
+    [[[child3]]]
       type = VPaned
       parent = child1
       order = 1
-      position = 605
-      ratio = 0.6
-    [[[terminal6]]]
+      position = 504
+      ratio = 0.5
+    [[[terminal4]]]
       type = Terminal
-      parent = child5
+      parent = child3
       order = 0
       profile = default
-      command = 'bash -c "source ~/.nvm/nvm.sh && opencode"'
-    [[[terminal7]]]
+      command = 'bash -c "~/.local/bin/vibe"'
+    [[[terminal5]]]
       type = Terminal
-      parent = child5
+      parent = child3
       order = 1
       profile = default
-      command = 'bash -c "source ~/.nvm/nvm.sh && qwen"'
+      command = 'bash -c "source ~/.nvm/nvm.sh && opencode"'
   [[corral]]
     [[[child0]]]
       type = Window
@@ -1186,41 +868,17 @@ configure_terminator_layout() {
       type = VPaned
       parent = child1
       order = 1
-      position = 252
-      ratio = 0.25
+      position = 504
+      ratio = 0.5
     [[[terminal4]]]
       type = Terminal
       parent = child3
       order = 0
       profile = corral-log
       command = 'bash -c "~/.local/bin/corral-tail opencode"'
-    [[[child5]]]
-      type = VPaned
+    [[[terminal5]]]
+      type = Terminal
       parent = child3
-      order = 1
-      position = 252
-      ratio = 0.333
-    [[[terminal6]]]
-      type = Terminal
-      parent = child5
-      order = 0
-      profile = corral-log
-      command = 'bash -c "~/.local/bin/corral-tail kiro"'
-    [[[child7]]]
-      type = VPaned
-      parent = child5
-      order = 1
-      position = 252
-      ratio = 0.5
-    [[[terminal8]]]
-      type = Terminal
-      parent = child7
-      order = 0
-      profile = corral-log
-      command = 'bash -c "~/.local/bin/corral-tail gemini"'
-    [[[terminal9]]]
-      type = Terminal
-      parent = child7
       order = 1
       profile = corral-log
       command = 'bash -c "~/.local/bin/corral-tail ollama"'
@@ -1289,7 +947,7 @@ install_corral_tail_script() {
 #!/bin/bash
 agente="$1"
 if [ -z "$agente" ]; then
-    echo "Uso: corral-tail <gemini|opencode|ollama|kiro>"
+    echo "Uso: corral-tail <opencode|ollama>"
     exit 1
 fi
 
@@ -1341,12 +999,12 @@ configure_corral_launcher() {
 
     cat > "$launcher" <<'EOF'
 #!/bin/bash
-# Por defecto, corral borra los logs de /tmp de los cuatro becarios antes de
+# Por defecto, corral borra los logs de /tmp de los becarios antes de
 # empezar (evita confundir actividad vieja de otra sesion con la de ahora).
 # --history : no borra nada, conserva los logs de sesiones anteriores.
 # --reset   : ademas de los logs, borra output*.md de cada becario y el estado
 #             persistido de jobs -- empezar de cero, sin rastro de nada anterior.
-AGENTES="gemini opencode ollama kiro"
+AGENTES="opencode ollama"
 
 DO_CLEAN=true
 DO_RESET=false
@@ -1465,23 +1123,9 @@ EOF
 install_oh_my_posh() {
     info "Instalando oh-my-posh..."
     
-    case $DISTRO_FAMILY in
-        arch)
-            # Verificar si oh-my-posh ya está instalado en Manjaro
-            if command -v oh-my-posh &> /dev/null; then
-                success "oh-my-posh ya está instalado en tu sistema Manjaro"
-            else
-                warning "oh-my-posh no está preinstalado en tu sistema Manjaro. Instalando..."
-                sudo wget https://github.com/JanDeDobbeleer/oh-my-posh/releases/latest/download/posh-linux-amd64 -O /usr/local/bin/oh-my-posh
-                sudo chmod +x /usr/local/bin/oh-my-posh
-            fi
-            ;;
-        *)
-            sudo wget https://github.com/JanDeDobbeleer/oh-my-posh/releases/latest/download/posh-linux-amd64 -O /usr/local/bin/oh-my-posh
-            sudo chmod +x /usr/local/bin/oh-my-posh
-            ;;
-    esac
-    
+    sudo wget https://github.com/JanDeDobbeleer/oh-my-posh/releases/latest/download/posh-linux-amd64 -O /usr/local/bin/oh-my-posh
+    sudo chmod +x /usr/local/bin/oh-my-posh
+
     # Configurar temas para todas las distros
     mkdir -p ~/.poshthemes
     if wget https://github.com/JanDeDobbeleer/oh-my-posh/releases/latest/download/themes.zip -O ~/.poshthemes/themes.zip; then
@@ -1784,18 +1428,7 @@ install_tailscale() {
                     curl -fsSL https://tailscale.com/install.sh | sh || return 1
                 fi
                 ;;
-            atomic)
-                atomic_layer tailscale || return 1
-                ;;
-            arch)
-                sudo pacman -S --noconfirm tailscale || return 1
-                ;;
         esac
-    fi
-
-    if ! command -v tailscale &> /dev/null; then
-        info "Tailscale estará disponible tras reiniciar. Después: sudo systemctl enable --now tailscaled && sudo tailscale up"
-        return 0
     fi
 
     sudo systemctl enable --now tailscaled || return 1
@@ -1953,19 +1586,6 @@ install_terminator() {
                 return 1
             fi
             ;;
-        atomic)
-            # Layout y lanzadores se pueden dejar listos antes de reiniciar
-            atomic_layer terminator
-            return
-            ;;
-        arch)
-            if sudo pacman -S --noconfirm terminator; then
-                success "Terminator instalado correctamente"
-            else
-                error "No se pudo instalar Terminator"
-                return 1
-            fi
-            ;;
     esac
 
     # Verificar instalación
@@ -1981,6 +1601,15 @@ install_terminator() {
 # Instalar utilitarios adicionales y herramientas de desarrollo
 install_utilities() {
     info "Instalando utilitarios y herramientas de desarrollo..."
+
+    # Pesados y no necesarios en todas las máquinas: se preguntan
+    local want_kdenlive=false want_virtualbox=false
+    if ! command -v kdenlive &> /dev/null; then
+        confirm "¿Instalar KDEnLive?" && want_kdenlive=true
+    fi
+    if ! command -v virtualbox &> /dev/null; then
+        confirm "¿Instalar VirtualBox?" && want_virtualbox=true
+    fi
 
     case $DISTRO_FAMILY in
         debian)
@@ -2008,8 +1637,7 @@ install_utilities() {
             # Instalar DOSBox-X
             info "Instalando DOSBox-X..."
             if ! command -v dosbox-x &> /dev/null; then
-                if command -v flatpak &> /dev/null || sudo apt install -y flatpak; then
-                    flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
+                if ensure_flatpak; then
                     flatpak install -y flathub com.dosbox_x.DOSBox-X || warning "DOSBox-X no disponible en Flathub"
                 fi
             else
@@ -2019,19 +1647,20 @@ install_utilities() {
             # Instalar Jorts (notas adhesivas)
             if ! command -v jorts &> /dev/null; then
                 info "Instalando Jorts..."
-                if command -v flatpak &> /dev/null || sudo apt install -y flatpak; then
-                    flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
+                if ensure_flatpak; then
                     flatpak install -y flathub page.codeberg.elly_code.jorts || info "Jorts no disponible en Flathub"
                 fi
             fi
 
-            # Instalar KDEnLive
-            info "Instalando KDEnLive..."
-            sudo apt install -y kdenlive
+            if [[ "$want_kdenlive" == true ]]; then
+                info "Instalando KDEnLive..."
+                sudo apt install -y kdenlive
+            fi
 
-            # Instalar VirtualBox
-            info "Instalando VirtualBox..."
-            sudo apt install -y virtualbox virtualbox-ext-pack || sudo apt install -y virtualbox
+            if [[ "$want_virtualbox" == true ]]; then
+                info "Instalando VirtualBox..."
+                sudo apt install -y virtualbox virtualbox-ext-pack || sudo apt install -y virtualbox
+            fi
             ;;
         rpm)
             # Herramientas de sistema básicas
@@ -2060,77 +1689,9 @@ install_utilities() {
             # Instalar DOSBox-X
             info "Instalando DOSBox-X..."
             if ! command -v dosbox-x &> /dev/null; then
-                if command -v flatpak &> /dev/null || sudo dnf install -y flatpak; then
-                    flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
+                if ensure_flatpak; then
                     flatpak install -y flathub com.dosbox_x.DOSBox-X || warning "DOSBox-X no disponible en Flathub"
                 fi
-            else
-                info "DOSBox-X ya está instalado"
-            fi
-
-            # Instalar Jorts
-            if ! command -v jorts &> /dev/null; then
-                info "Instalando Jorts..."
-                if command -v flatpak &> /dev/null || sudo dnf install -y flatpak; then
-                    flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
-                    flatpak install -y flathub page.codeberg.elly_code.jorts || info "Jorts no disponible en Flathub"
-                fi
-            fi
-
-            # Instalar KDEnLive
-            info "Instalando KDEnLive..."
-            sudo dnf install -y kdenlive
-
-            # Instalar VirtualBox
-            info "Instalando VirtualBox..."
-            # VirtualBox requiere RPM Fusion en Fedora
-            install_rpmfusion
-            if [[ "$DISTRO" == "fedora" ]]; then
-                # Instalar VirtualBox y los módulos del kernel
-                sudo dnf install -y VirtualBox kernel-devel kernel-headers
-                # Agregar el usuario al grupo vboxusers
-                sudo usermod -aG vboxusers "$USER" || true
-                info "NOTA: Debes reiniciar la sesión para que los cambios del grupo vboxusers tengan efecto"
-            else
-                # Para otras distribuciones RPM (RHEL, CentOS, etc.)
-                sudo dnf install -y VirtualBox
-            fi
-            ;;
-        atomic)
-            local utils_ok=true
-            atomic_layer "${ATOMIC_PKGS_UTILS[@]}" || utils_ok=false
-            atomic_flatpak "${ATOMIC_FLATPAK_UTILS[@]}" || utils_ok=false
-
-            # VirtualBox necesita módulos del kernel, problemáticos en un sistema inmutable
-            info "VirtualBox se omite en Fedora Atomic. Alternativa: flatpak install flathub org.gnome.Boxes"
-
-            if [[ "$utils_ok" == false ]]; then
-                error "Algunos utilitarios no se pudieron instalar"
-                return 1
-            fi
-            ;;
-        arch)
-            # Herramientas de sistema básicas
-            sudo pacman -S --noconfirm \
-                tree \
-                htop \
-                fastfetch \
-                bat \
-                fd \
-                ripgrep \
-                tmux \
-                vim \
-                base-devel
-
-            # eza podría estar en los repositorios oficiales o en AUR
-            if ! sudo pacman -S --noconfirm eza 2>/dev/null; then
-                yay -S --noconfirm eza
-            fi
-
-            # Instalar DOSBox-X
-            info "Instalando DOSBox-X..."
-            if ! command -v dosbox-x &> /dev/null; then
-                yay -S --noconfirm dosbox-x || warning "DOSBox-X no disponible en AUR"
             else
                 info "DOSBox-X ya está instalado"
             fi
@@ -2143,13 +1704,26 @@ install_utilities() {
                 fi
             fi
 
-            # Instalar KDEnLive
-            info "Instalando KDEnLive..."
-            sudo pacman -S --noconfirm kdenlive
+            if [[ "$want_kdenlive" == true ]]; then
+                info "Instalando KDEnLive..."
+                sudo dnf install -y kdenlive
+            fi
 
-            # Instalar VirtualBox
-            info "Instalando VirtualBox..."
-            sudo pacman -S --noconfirm virtualbox virtualbox-host-modules-arch
+            if [[ "$want_virtualbox" == true ]]; then
+                info "Instalando VirtualBox..."
+                # VirtualBox requiere RPM Fusion en Fedora
+                install_rpmfusion
+                if [[ "$DISTRO" == "fedora" ]]; then
+                    # Instalar VirtualBox y los módulos del kernel
+                    sudo dnf install -y VirtualBox kernel-devel kernel-headers
+                    # Agregar el usuario al grupo vboxusers
+                    sudo usermod -aG vboxusers "$USER" || true
+                    info "NOTA: Debes reiniciar la sesión para que los cambios del grupo vboxusers tengan efecto"
+                else
+                    # Para otras distribuciones RPM (RHEL, CentOS, etc.)
+                    sudo dnf install -y VirtualBox
+                fi
+            fi
             ;;
     esac
 
@@ -2200,15 +1774,6 @@ install_github_cli() {
             fi
             sudo dnf install -y gh
             ;;
-        atomic)
-            # gh viene en los repositorios de Fedora
-            atomic_layer gh || return 1
-            info "Tras reiniciar, repite esta opción para autenticarte en GitHub"
-            return 0
-            ;;
-        arch)
-            sudo pacman -S --noconfirm github-cli
-            ;;
     esac
 
     info "Configurando GitHub CLI..."
@@ -2241,12 +1806,6 @@ configure_gpg() {
             ;;
         rpm)
             sudo dnf install -y gnupg2
-            ;;
-        atomic)
-            atomic_layer gnupg2 || return 1
-            ;;
-        arch)
-            sudo pacman -S --noconfirm gnupg
             ;;
     esac
     
@@ -2355,14 +1914,6 @@ cleanup_system() {
             sudo dnf autoremove -y
             sudo dnf clean all
             ;;
-        atomic)
-            # Solo cachés: no se tocan el despliegue pendiente ni el de respaldo
-            sudo rpm-ostree cleanup --repomd
-            sudo flatpak uninstall --unused -y
-            ;;
-        arch)
-            sudo pacman -Sc --noconfirm
-            ;;
     esac
 
     echo
@@ -2422,56 +1973,60 @@ setup_repos_directory() {
     success "Carpeta de repositorios configurada correctamente"
 }
 
-# Descargar repositorios predefinidos
-download_repos() {
-    info "Descargando repositorios en ~/misRepos..."
+# Contexto de los agentes: clona el repositorio privado y ejecuta su bootstrap.sh, que
+# clona el resto de repos y crea los enlaces. Va después de GitHub CLI (el repositorio
+# es privado) y antes del primer arranque de Claude Code.
+configure_agent_context() {
+    info "Configurando el contexto de los agentes ($CONTEXT_REPO)..."
 
-    # Asegurar carpeta base
-    setup_repos_directory
-
-    # Verificar git
-    if ! command -v git &> /dev/null; then
-        warning "Git no está instalado. Instalándolo para poder clonar repos..."
-        case $DISTRO_FAMILY in
-            debian) sudo apt install -y git ;;
-            rpm) sudo dnf install -y git ;;
-            atomic) atomic_layer git-core; warning "Reinicia y repite esta opción"; return 1 ;;
-            arch) sudo pacman -S --noconfirm git ;;
-        esac
+    if ! command -v git &> /dev/null || ! gh auth status --hostname github.com &> /dev/null; then
+        warning "Falta Git o iniciar sesión en GitHub: usa las opciones 3 y 9 y repite esta."
+        return 1
     fi
 
-    # Lista de repos a clonar
-    repos=(
-        "https://github.com/mmasias/prg1"
-        "https://github.com/mmasias/prg2"
-        "https://github.com/mmasias/eda1"
-        "https://github.com/mmasias/eda2"
-        "https://github.com/mmasias/idsw1"
-        "https://github.com/mmasias/idsw2"
-    )
+    if ! gh repo view "$CONTEXT_REPO" &> /dev/null; then
+        warning "Sin acceso a $CONTEXT_REPO (o sin conexión): se omite."
+        return 0
+    fi
 
-    for repo_url in "${repos[@]}"; do
-        repo_name=$(basename "$repo_url")
-        target_dir="$HOME/misRepos/$repo_name"
+    # git usa la sesión de gh para clonar por https
+    gh auth setup-git --hostname github.com || return 1
 
-        if [ -d "$target_dir/.git" ]; then
-            info "Repositorio $repo_name ya existe. Actualizando..."
-            if git -C "$target_dir" pull --ff-only; then
-                success "$repo_name actualizado"
-            else
-                warning "No se pudo actualizar $repo_name (revisa el repo manualmente)"
-            fi
-        else
-            info "Clonando $repo_name..."
-            if git clone "$repo_url" "$target_dir"; then
-                success "$repo_name clonado en ~/misRepos"
-            else
-                error "Falló la clonación de $repo_name"
-            fi
+    local dir="$HOME/misRepos/${CONTEXT_REPO#*/}"
+    if [ ! -d "$dir/.git" ]; then
+        git clone "https://github.com/$CONTEXT_REPO.git" "$dir" || { error "Falló la clonación de $CONTEXT_REPO"; return 1; }
+    elif [ ! -s "$HOME/.claude/machine-id.md" ]; then
+        # Repetición en una máquina nueva: la tabla puede haberse editado desde otro equipo
+        git -C "$dir" pull --ff-only || warning "No se pudo actualizar $dir: se usa la copia local"
+    fi
+
+    # bootstrap.sh toma el nombre de la máquina de una tabla y no lo corrige después.
+    # Mismo criterio que su setup-machine.sh: hostname entre comillas invertidas o nombre.
+    local host
+    host=$(uname -n)
+    host=${host%%.*}
+    if [ ! -s "$HOME/.claude/machine-id.md" ] && ! awk -F'|' -v h="$host" '
+        /^\| \*\*/ {
+            name = $2; gsub(/[* ]/, "", name)
+            if (index($0, "`" h "`") || tolower(name) == tolower(h)) { found = 1; exit }
+        }
+        END { exit !found }' "$dir/global/CLAUDE.md"; then
+        warning "El equipo '$host' no figura en la tabla de máquinas de $dir/global/CLAUDE.md."
+        info "Conviene añadirlo antes (y, si el nombre es genérico, cambiarlo con: sudo hostnamectl set-hostname NOMBRE)."
+        if ! confirm "¿Continuar de todos modos?"; then
+            info "Añade la máquina a la tabla y repite esta opción."
+            return 0
         fi
-    done
+    fi
 
-    success "Repositorios descargados/actualizados"
+    # bootstrap.sh sigue adelante aunque falle un paso: se comprueba el resultado
+    bash "$dir/bootstrap.sh"
+    if [ -L "$HOME/.claude/CLAUDE.md" ] && [ -e "$HOME/.claude/CLAUDE.md" ]; then
+        success "Contexto de los agentes enlazado. Revisa los [WARN] y [ERROR] anteriores, si los hay."
+    else
+        error "El contexto no quedó enlazado: revisa los errores de bootstrap.sh"
+        return 1
+    fi
 }
 
 # Función para quitar bloatware - NUEVO
@@ -2545,67 +2100,6 @@ remove_bloatware() {
             info "Limpiando cache de dnf..."
             sudo dnf clean all
             ;;
-        atomic)
-            # Sin Chrome, quitar Firefox dejaría el sistema sin navegador
-            if ! command -v google-chrome &> /dev/null && ! atomic_is_queued google-chrome-stable; then
-                warning "Chrome no está instalado ni preparado: se conserva Firefox"
-                return 0
-            fi
-
-            local pkg
-            local to_remove=()
-            for pkg in firefox firefox-langpacks; do
-                if rpm -q "$pkg" &> /dev/null && ! rpm-ostree status --json |
-                    jq -e --arg p "$pkg" '.deployments[0]["requested-base-removals"] // [] | index($p) != null' > /dev/null; then
-                    to_remove+=("$pkg")
-                fi
-            done
-
-            if [[ ${#to_remove[@]} -gt 0 ]]; then
-                info "Quitando de la imagen base: ${to_remove[*]}"
-                if ! sudo rpm-ostree override remove "${to_remove[@]}"; then
-                    error "No se pudo quitar Firefox"
-                    return 1
-                fi
-                info "Para recuperarlo: rpm-ostree override reset ${to_remove[*]}"
-            else
-                info "Firefox ya no está o se quitará al reiniciar"
-            fi
-            ;;
-        arch)
-            info "Removiendo Firefox..."
-            sudo pacman -Rns --noconfirm firefox || true
-            # Remover paquetes de idiomas de Firefox
-            sudo pacman -Rns --noconfirm $(pacman -Qq | grep firefox-i18n) 2>/dev/null || true
-
-            info "Removiendo LibreOffice..."
-            # En Arch, LibreOffice puede estar instalado como paquetes individuales
-            sudo pacman -Rns --noconfirm libreoffice-fresh libreoffice-still || true
-            # También remover componentes individuales si existen
-            sudo pacman -Rns --noconfirm $(pacman -Qq | grep libreoffice) 2>/dev/null || true
-
-            info "Removiendo Thunderbird..."
-            sudo pacman -Rns --noconfirm thunderbird || true
-            # Remover paquetes de idiomas de Thunderbird
-            sudo pacman -Rns --noconfirm $(pacman -Qq | grep thunderbird-i18n) 2>/dev/null || true
-
-            # Prevenir reinstalación automática agregando a IgnorePkg
-            info "Agregando paquetes a IgnorePkg para prevenir reinstalación automática..."
-            if ! grep -q "IgnorePkg.*firefox" /etc/pacman.conf; then
-                sudo sed -i '/^#IgnorePkg/a IgnorePkg = firefox libreoffice-fresh libreoffice-still thunderbird' /etc/pacman.conf
-            fi
-
-            # Limpiar cache de pacman
-            info "Limpiando cache de pacman..."
-            sudo pacman -Sc --noconfirm
-
-            # Verificar paquetes huérfanos adicionales
-            info "Verificando paquetes huérfanos adicionales..."
-            orphans=$(pacman -Qdtq 2>/dev/null) || true
-            if [[ -n "$orphans" ]]; then
-                sudo pacman -Rns --noconfirm $orphans || true
-            fi
-            ;;
     esac
     
     # Limpiar configuraciones de usuario (opcional)
@@ -2649,18 +2143,10 @@ check_status() {
     check_item() {
         local name="$1"
         local command="$2"
-        # $3 (opcional): paquete rpm-ostree o ID de Flatpak equivalente en Fedora Atomic
-        
         printf "%-40s " "$name:"
         if command -v "$command" &> /dev/null; then
             echo -e "${GREEN}✓ INSTALADO${NC}"
             return 0
-        elif [[ "$DISTRO_FAMILY" == "atomic" && "$3" == *.*.* ]] && flatpak info "$3" &> /dev/null; then
-            echo -e "${GREEN}✓ INSTALADO (Flatpak)${NC}"
-            return 0
-        elif [[ "$DISTRO_FAMILY" == "atomic" && -n "$3" ]] && atomic_is_queued "$3"; then
-            echo -e "${YELLOW}↻ PENDIENTE DE REINICIO${NC}"
-            return 1
         else
             echo -e "${RED}✗ NO INSTALADO${NC}"
             return 1
@@ -2702,25 +2188,25 @@ check_status() {
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "NAVEGADORES"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    check_item "Google Chrome" "google-chrome" "google-chrome-stable"
+    check_item "Google Chrome" "google-chrome"
     
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "DESARROLLO"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    check_item "Java (JDK)" "java" "java-latest-openjdk-devel"
-    check_item "graphviz" "dot" "graphviz"
-    check_item "PlantUML" "plantuml" "plantuml"
-    check_item "Visual Studio Code" "code" "code"
-    check_item "GitHub CLI" "gh" "gh"
+    check_item "Java (JDK)" "java"
+    check_item "graphviz" "dot"
+    check_item "PlantUML" "plantuml"
+    check_item "Visual Studio Code" "code"
+    check_item "GitHub CLI" "gh"
     
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "MULTIMEDIA"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    check_item "Spotify" "spotify" "com.spotify.Client"
-    check_item "VLC" "vlc" "org.videolan.VLC"
-    check_item "KDEnLive" "kdenlive" "org.kde.kdenlive"
+    check_item "Spotify" "spotify"
+    check_item "VLC" "vlc"
+    check_item "KDEnLive" "kdenlive"
     
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -2730,21 +2216,19 @@ check_status() {
     check_item "npm" "npm"
     check_item "nvm" "nvm"
     check_item "tree" "tree"
-    check_item "htop" "htop" "htop"
-    check_item "fastfetch" "fastfetch" "fastfetch"
-    check_item "bat" "bat" "bat"
-    check_item "ripgrep" "rg" "ripgrep"
-    check_item "tmux" "tmux" "tmux"
-    check_item "vim" "vim" "vim-enhanced"
-    check_item "eza" "eza" "eza"
+    check_item "htop" "htop"
+    check_item "fastfetch" "fastfetch"
+    check_item "bat" "bat"
+    check_item "ripgrep" "rg"
+    check_item "tmux" "tmux"
+    check_item "vim" "vim"
+    check_item "eza" "eza"
     check_item "bundungun" "bundungun"
     check_item "corral" "corral"
-    check_item "Terminator" "terminator" "terminator"
-    check_item "Tailscale" "tailscale" "tailscale"
-    if [[ "$DISTRO_FAMILY" != "atomic" ]]; then
-        check_item "VirtualBox" "virtualbox"
-    fi
-    check_item "DOSBox-X" "dosbox-x" "com.dosbox_x.DOSBox-X"
+    check_item "Terminator" "terminator"
+    check_item "Tailscale" "tailscale"
+    check_item "VirtualBox" "virtualbox"
+    check_item "DOSBox-X" "dosbox-x"
     
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -2772,52 +2256,11 @@ check_status() {
     echo "AGENTES DE IA"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     
-    # Verificar agentes de IA (requieren npm)
-    if command -v npm &> /dev/null; then
-        printf "%-40s " "Claude Code:"
-        if npm list -g @anthropic-ai/claude-code &> /dev/null; then
-            echo -e "${GREEN}✓ INSTALADO${NC}"
-        else
-            echo -e "${RED}✗ NO INSTALADO${NC}"
-        fi
-        
-        printf "%-40s " "Gemini CLI:"
-        if npm list -g @google/gemini-cli &> /dev/null; then
-            echo -e "${GREEN}✓ INSTALADO${NC}"
-        else
-            echo -e "${RED}✗ NO INSTALADO${NC}"
-        fi
-        
-        printf "%-40s " "Codex:"
-        if npm list -g @openai/codex &> /dev/null; then
-            echo -e "${GREEN}✓ INSTALADO${NC}"
-        else
-            echo -e "${RED}✗ NO INSTALADO${NC}"
-        fi
-
-        printf "%-40s " "Qwen Code:"
-        if npm list -g @qwen-code/qwen-code &> /dev/null; then
-            echo -e "${GREEN}✓ INSTALADO${NC}"
-        else
-            echo -e "${RED}✗ NO INSTALADO${NC}"
-        fi
-
-        printf "%-40s " "OpenCode AI:"
-        if npm list -g opencode-ai &> /dev/null; then
-            echo -e "${GREEN}✓ INSTALADO${NC}"
-        else
-            echo -e "${RED}✗ NO INSTALADO${NC}"
-        fi
-
-        printf "%-40s " "Coding Helper (Z.ai):"
-        if npm list -g @z_ai/coding-helper &> /dev/null; then
-            echo -e "${GREEN}✓ INSTALADO${NC}"
-        else
-            echo -e "${RED}✗ NO INSTALADO${NC}"
-        fi
-    else
-        echo -e "${YELLOW}[INFO]${NC} npm no está instalado. Los agentes de IA requieren Node.js/npm."
-    fi
+    check_item "Claude Code" "claude"
+    check_item "Mistral Vibe" "vibe"
+    check_item "OpenCode" "opencode"
+    check_item "Coding Helper (Z.ai)" "coding-helper"
+    check_config "Contexto de agentes" "[ -L ~/.claude/CLAUDE.md ] && [ -e ~/.claude/CLAUDE.md ]"
 
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -2843,58 +2286,46 @@ check_status() {
     echo "======================================"
 }
 
-# Instalación completa en Fedora Atomic, en dos fases separadas por un reinicio
-install_all_atomic() {
-    local pkg
-    local missing=()
-    for pkg in "${ATOMIC_PKGS_ALL[@]}"; do
-        rpm -q --whatprovides "$pkg" &> /dev/null || missing+=("$pkg")
-    done
-
-    if [[ ${#missing[@]} -eq 0 ]]; then
-        info "FASE 2 de 2: cuentas y firma"
-        if ! git config --global user.email &> /dev/null; then
-            configure_git
-        fi
-        install_browsers
-        install_github_cli
-        configure_gpg
-        cleanup_system
-        success "Fase 2 terminada"
-        return 0
+# Pasos que necesitan a una persona: inicios de sesión de lo que se ha instalado
+show_manual_steps() {
+    echo
+    info "Queda por hacer a mano:"
+    command -v claude &> /dev/null && echo "  - Claude Code: ejecutar 'claude' e iniciar sesión"
+    command -v vibe &> /dev/null && echo "  - Mistral Vibe: ejecutar 'vibe' e iniciar sesión"
+    command -v opencode &> /dev/null && echo "  - OpenCode: opencode auth login"
+    if command -v tailscale &> /dev/null && ! tailscale status &> /dev/null; then
+        echo "  - Tailscale: sudo tailscale up"
     fi
+    echo "  - Cerrar la sesión y volver a entrar: activa el PATH, los atajos y los grupos"
+}
 
-    info "FASE 1 de 2: instalación. Después habrá que reiniciar y repetir esta opción."
-
-    # Primero lo que hace preguntas o va en la carpeta personal; los paquetes RPM se
-    # acumulan y se instalan juntos al final
-    ATOMIC_DEFER=true
+# Instalación completa
+install_all() {
     install_dependencies  # Incluye Node.js
     configure_git
-    install_agents  # Incluye layout de Terminator + bundungun
+    install_browsers
+    install_jdk_and_graphviz
+    install_plantuml
+    install_vscode
+    install_agents  # Incluye Terminator + bundungun
+    install_github_cli
+    configure_gpg
+    install_spotify
+    install_vlc
+    install_utilities
     install_oh_my_posh
     configure_kde_desktops
     configure_konsole
     configure_spectacle
+    install_tailscale
     configure_ollama_systemd_target  # no-op si Ollama no está instalado
     configure_modo_texto_launcher
     setup_repos_directory
-    download_repos
-    install_spotify
-    install_vlc
-    install_utilities
-    install_tailscale
-    ATOMIC_DEFER=false
-
-    if ! atomic_layer "${ATOMIC_PKGS_ALL[@]}"; then
-        error "Fase 1 incompleta. Revisa el error y repite esta opción."
-        return 1
-    fi
-
+    configure_agent_context  # Después de GitHub CLI y de los agentes
     remove_bloatware
-
-    success "Fase 1 terminada. Tras reiniciar, repite esta opción para la fase 2 (GitHub y GPG)."
-    atomic_reboot_notice
+    cleanup_system
+    finish_installation
+    show_manual_steps
 }
 
 # Menú principal - REORGANIZADO
@@ -2911,14 +2342,12 @@ show_menu() {
     if command -v google-chrome &> /dev/null; then chrome_status="Chrome"; fi
     if command -v code &> /dev/null; then code_status="VSCode"; fi
 
-    # Estado de agentes - [Consejo de sabios]/Standalone
+    # Estado de agentes: Claude, Vibe, OpenCode / Coding Helper
     local agent_c=$(command -v claude &> /dev/null && echo "C" || echo "-")
+    local agent_v=$(command -v vibe &> /dev/null && echo "V" || echo "-")
     local agent_o=$(command -v opencode &> /dev/null && echo "O" || echo "-")
-    local agent_g=$(command -v gemini &> /dev/null && echo "G" || echo "-")
-    local agent_q=$(command -v qwen &> /dev/null && echo "Q" || echo "-")
-    local agent_x=$(command -v codex &> /dev/null && echo "C" || echo "-")
-    local agent_h=$(npm list -g @z_ai/coding-helper &> /dev/null 2>&1 && echo "H" || echo "-")
-    local agents_summary="[$agent_c/$agent_o/$agent_g/$agent_q]/$agent_x/$agent_h"
+    local agent_h=$(command -v coding-helper &> /dev/null && echo "H" || echo "-")
+    local agents_summary="[$agent_c/$agent_v/$agent_o]/$agent_h"
 
     # Construir línea de herramientas
     local tools_line=""
@@ -2939,7 +2368,7 @@ show_menu() {
     printf "%-45s %s\n" "9)  GitHub CLI" "10) Configurar firma GPG"
     printf "%-45s %s\n" "11) Spotify" "12) VLC"
     printf "%-45s %s\n" "13) Utilitarios" "14) oh-my-posh"
-    printf "%-45s %s\n" "15) Carpeta repo" "16) Descargar repos"
+    printf "%-45s %s\n" "15) Carpeta repo" "16) Contexto de agentes y repos"
     printf "%-45s %s\n" "17) Limpiar sistema" "18) Quitar bloatware"
     printf "%-45s %s\n" "19) SysInfo" "20) Ver estado"
     printf "%-45s %s\n" "21) Ollama headless (target + modo-texto)" "22) Escritorios, Konsole y capturas (KDE)"
@@ -2951,35 +2380,7 @@ show_menu() {
     
     case $option in
         1)
-            if [[ "$DISTRO_FAMILY" == "atomic" ]]; then
-                install_all_atomic
-            else
-                # Instalación completa
-                install_dependencies  # Incluye Node.js
-                configure_git
-                install_browsers
-                install_jdk_and_graphviz
-                install_plantuml
-                install_vscode
-                install_agents  # Incluye Terminator + bundungun
-                install_github_cli
-                configure_gpg
-                install_spotify
-                install_vlc
-                install_utilities
-                install_oh_my_posh
-                configure_kde_desktops
-                configure_konsole
-                configure_spectacle
-                install_tailscale
-                configure_ollama_systemd_target  # no-op si Ollama no está instalado
-                configure_modo_texto_launcher
-                setup_repos_directory
-                download_repos
-                remove_bloatware
-                cleanup_system
-                finish_installation
-            fi
+            install_all
             ;;
         2) install_dependencies ;;
         3) configure_git ;;
@@ -2995,7 +2396,7 @@ show_menu() {
         13) install_utilities ;;
         14) install_oh_my_posh ;;
         15) setup_repos_directory ;;
-        16) download_repos ;;
+        16) configure_agent_context ;;
         17) cleanup_system ;;
         18) remove_bloatware ;;
         19)
@@ -3024,10 +2425,6 @@ show_menu() {
             ;;
     esac
     
-    if [[ "$DISTRO_FAMILY" == "atomic" && "$option" != 1 ]]; then
-        atomic_reboot_notice
-    fi
-
     read -p "Presiona Enter para continuar..."
     show_menu
 }
@@ -3046,35 +2443,14 @@ main() {
 
     # Detectar si se ejecuta desde pipe (curl | bash)
     if [ ! -t 0 ]; then
-        info "Ejecutando instalación completa automática..."
-        if [[ "$DISTRO_FAMILY" == "atomic" ]]; then
-            install_all_atomic
-            exit $?
+        # La entrada es el propio script: las respuestas se leen del terminal
+        if ! { : < /dev/tty; } 2> /dev/null; then
+            error "La instalación hace preguntas y necesita un terminal."
+            exit 1
         fi
-        install_dependencies  # Incluye Node.js
-        configure_git
-        install_browsers
-        install_jdk_and_graphviz
-        install_plantuml
-        install_vscode
-        install_agents  # Incluye Terminator + bundungun
-        install_github_cli
-        configure_gpg
-        install_spotify
-        install_vlc
-        install_utilities
-        install_oh_my_posh
-        configure_kde_desktops
-        configure_konsole
-        configure_spectacle
-        install_tailscale
-        configure_ollama_systemd_target  # no-op si Ollama no está instalado
-        configure_modo_texto_launcher
-        setup_repos_directory
-        download_repos
-        remove_bloatware
-        cleanup_system
-        finish_installation
+        exec < /dev/tty
+        info "Ejecutando instalación completa..."
+        install_all
         success "¡Instalación completa terminada!"
         exit 0
     fi
@@ -3141,36 +2517,6 @@ configure_pinentry() {
                 *)
                     sudo dnf install -y pinentry-gtk
                     set_gpg_agent_option "pinentry-program" "/usr/bin/pinentry-gtk"
-                    ;;
-            esac
-            ;;
-        atomic)
-            # La imagen base ya trae pinentry; se elige el gráfico adecuado
-            local pinentry
-            local candidates=(/usr/bin/pinentry-gnome3 /usr/bin/pinentry-qt /usr/bin/pinentry)
-            if [[ "$desktop_env" == "kde" ]]; then
-                candidates=(/usr/bin/pinentry-qt /usr/bin/pinentry)
-            fi
-            for pinentry in "${candidates[@]}"; do
-                if [ -x "$pinentry" ]; then
-                    set_gpg_agent_option "pinentry-program" "$pinentry"
-                    break
-                fi
-            done
-            ;;
-        arch)
-            case $desktop_env in
-                kde)
-                    sudo pacman -S --noconfirm pinentry-qt
-                    set_gpg_agent_option "pinentry-program" "/usr/bin/pinentry-qt"
-                    ;;
-                gnome)
-                    sudo pacman -S --noconfirm pinentry-gnome
-                    set_gpg_agent_option "pinentry-program" "/usr/bin/pinentry-gnome3"
-                    ;;
-                *)
-                    sudo pacman -S --noconfirm pinentry-gtk
-                    set_gpg_agent_option "pinentry-program" "/usr/bin/pinentry-gtk2"
                     ;;
             esac
             ;;
