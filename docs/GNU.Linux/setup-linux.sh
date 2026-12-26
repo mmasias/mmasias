@@ -669,13 +669,28 @@ install_npm_agent() {
     fi
 }
 
+# Claude Code va con su instalador nativo: queda en ~/.local/bin y no depende de Node.
+# Si ya hay un claude, instalado por el método que sea, no se añade otra copia.
+install_claude() {
+    info "Instalando Claude Code..."
+
+    if command -v claude &> /dev/null; then
+        success "Claude Code ya está instalado"
+        return 0
+    fi
+
+    if curl -fsSL https://claude.ai/install.sh | bash && command -v claude &> /dev/null; then
+        success "Claude Code instalado correctamente"
+        info "Ejecutar con: claude"
+    else
+        error "No se pudo instalar Claude Code"
+        return 1
+    fi
+}
+
 # Mistral Vibe es una herramienta de Python: va con uv, en su propio entorno y sin sudo
 install_vibe() {
     info "Instalando Mistral Vibe..."
-
-    # uv y vibe quedan en ~/.local/bin, que en un sistema recién instalado puede no estar en el PATH
-    ensure_local_bin_in_path
-    export PATH="$HOME/.local/bin:$PATH"
 
     if command -v vibe &> /dev/null; then
         success "Mistral Vibe ya está instalado"
@@ -702,18 +717,10 @@ install_vibe() {
 install_agents() {
     info "Instalando agentes de IA..."
 
-    # Verificar si Node.js está instalado, si no, instalarlo automáticamente
-    if ! command -v npm &> /dev/null; then
-        warning "Node.js no está instalado. Es requerido para los agentes de IA."
-        info "Instalando Node.js automáticamente..."
-
-        if ! install_nodejs; then
-            error "No se pudo instalar Node.js. No se pueden instalar los agentes de IA."
-            return 1
-        fi
-    fi
-
-    # Cargar nvm si está disponible
+    # claude, uv y vibe quedan en ~/.local/bin, que en un sistema recién instalado puede no
+    # estar en el PATH. nvm se carga después para ver también lo instalado con npm.
+    ensure_local_bin_in_path
+    export PATH="$HOME/.local/bin:$PATH"
     export NVM_DIR="$HOME/.nvm"
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
@@ -731,10 +738,19 @@ install_agents() {
 
     local failed=0
     if [[ $agent_choice == *1* ]]; then
-        install_npm_agent "Claude Code" "@anthropic-ai/claude-code" "claude" || failed=1
+        install_claude || failed=1
     fi
     if [[ $agent_choice == *2* ]]; then
         install_vibe || failed=1
+    fi
+    # OpenCode y Coding Helper son paquetes de npm
+    if [[ $agent_choice == *[34]* ]] && ! command -v npm &> /dev/null; then
+        info "Falta Node.js, necesario para OpenCode y Coding Helper. Instalándolo..."
+        if ! install_nodejs; then
+            error "Sin Node.js no se pueden instalar OpenCode ni Coding Helper"
+            agent_choice="${agent_choice//[34]/}"
+            failed=1
+        fi
     fi
     if [[ $agent_choice == *3* ]]; then
         install_npm_agent "OpenCode" "opencode-ai" "opencode" || failed=1
@@ -824,7 +840,7 @@ configure_terminator_layout() {
       parent = child1
       order = 0
       profile = default
-      command = 'bash -c "source ~/.nvm/nvm.sh && claude"'
+      command = 'bash -c "[ -s ~/.nvm/nvm.sh ] && . ~/.nvm/nvm.sh; claude"'
     [[[child3]]]
       type = VPaned
       parent = child1
@@ -863,7 +879,7 @@ configure_terminator_layout() {
       parent = child1
       order = 0
       profile = default
-      command = 'bash -c "source ~/.nvm/nvm.sh && claude"'
+      command = 'bash -c "[ -s ~/.nvm/nvm.sh ] && . ~/.nvm/nvm.sh; claude"'
     [[[child3]]]
       type = VPaned
       parent = child1
@@ -2132,6 +2148,9 @@ remove_bloatware() {
 
 # Función para verificar estado de instalaciones
 check_status() {
+    # nvm es una función del shell: hay que cargarla para verla, y con ella lo instalado por npm
+    [ -s "$HOME/.nvm/nvm.sh" ] && \. "$HOME/.nvm/nvm.sh"
+
     clear
     echo "======================================"
     echo "  ESTADO DE INSTALACIÓN"

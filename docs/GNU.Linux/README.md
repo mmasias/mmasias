@@ -58,7 +58,7 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 - Instala Chrome; luego pausa para que lo configures como predeterminado e inicies sesión en GitHub.
 - Configura Git (nombre/email), GPG con pinentry según escritorio y GitHub CLI + extensión Classroom.
 - Java (elige versión), graphviz, PlantUML; VSCode.
-- Node.js v24 vía nvm, agentes de IA (Claude Code, Mistral Vibe, OpenCode y Coding Helper), utilitarios (tree/htop/fastfetch/bat/fd/rg/tmux/vim/eza), DOSBox-X y Jorts. KDEnLive y VirtualBox se preguntan.
+- Node.js v24 vía nvm, agentes de IA (Claude Code con su instalador nativo, Mistral Vibe, OpenCode y Coding Helper), utilitarios (tree/htop/fastfetch/bat/fd/rg/tmux/vim/eza), DOSBox-X y Jorts. KDEnLive y VirtualBox se preguntan.
 - oh-my-posh con temas y Nerd Fonts (FiraCode/Meslo) automáticas.
 - En KDE Plasma 6: 8 escritorios virtuales con `Meta+1..8` (ir) y `Meta+Shift+1..8` (enviar la ventana), activos al volver a iniciar sesión, perfil de Konsole con JetBrainsMono a 16 pt y capturas con Spectacle: `Meta+Shift+S` selecciona una región y la copia al portapapeles.
 - Opcional en KDE Plasma 6 (opción 25, fuera de "Todo!"): desactiva efectos de KWin, animaciones, pantalla de bienvenida y cursor de arranque, con copia previa de la configuración.
@@ -363,10 +363,11 @@ nvm install 24
 
 ## Agentes IA (CLI)
 
-Requieren Node/npm global y, para Mistral Vibe, `uv`:
+Claude Code tiene instalador propio, Mistral Vibe necesita `uv` y los demás, Node/npm:
 
 ```bash
-npm install -g @anthropic-ai/claude-code opencode-ai @z_ai/coding-helper
+curl -fsSL https://claude.ai/install.sh | bash
+npm install -g opencode-ai @z_ai/coding-helper
 uv tool install mistral-vibe
 ```
 
