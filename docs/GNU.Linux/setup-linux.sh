@@ -2342,33 +2342,37 @@ show_menu() {
     if command -v google-chrome &> /dev/null; then chrome_status="Chrome"; fi
     if command -v code &> /dev/null; then code_status="VSCode"; fi
 
-    # Estado de agentes: Claude, Vibe, OpenCode / Coding Helper
-    local agent_c=$(command -v claude &> /dev/null && echo "C" || echo "-")
-    local agent_v=$(command -v vibe &> /dev/null && echo "V" || echo "-")
-    local agent_o=$(command -v opencode &> /dev/null && echo "O" || echo "-")
-    local agent_h=$(command -v coding-helper &> /dev/null && echo "H" || echo "-")
-    local agents_summary="[$agent_c/$agent_v/$agent_o]/$agent_h"
+    # Agentes instalados y estado de su contexto
+    local agents=""
+    command -v claude &> /dev/null && agents+=", Claude"
+    command -v vibe &> /dev/null && agents+=", Vibe"
+    command -v opencode &> /dev/null && agents+=", OpenCode"
+    command -v coding-helper &> /dev/null && agents+=", Coding Helper"
+    agents="${agents#, }"
+    local context_status="falta (opción 16)"
+    [[ -L "$HOME/.claude/CLAUDE.md" && -e "$HOME/.claude/CLAUDE.md" ]] && context_status="enlazado"
 
     # Construir línea de herramientas
     local tools_line=""
     if [[ -n "$git_user" ]]; then
         tools_line="git: $git_user | "
     fi
-    tools_line="$tools_line$chrome_status | $code_status | Agentes: $agents_summary"
+    tools_line="$tools_line$chrome_status | $code_status"
 
     echo "SCRIPT DE CONFIGURACIÓN LINUX"
     echo "$USER@$pretty_name"
     echo "$tools_line"
+    echo "Agentes: ${agents:-ninguno} | Contexto: $context_status"
     echo "=============================================="
     echo
     printf "%-45s %s\n" "1)  Todo!" "2)  Dependencias básicas"
     printf "%-45s %s\n" "3)  Configurar Git" "4)  Google Chrome"
     printf "%-45s %s\n" "5)  JDK & graphviz" "6)  PlantUML"
-    printf "%-45s %s\n" "7)  Visual Studio Code" "8)  Workspace IA (Agentes + bundungun)"
+    printf "%-45s %s\n" "7)  Visual Studio Code" "8)  Agentes de IA, bundungun y corral"
     printf "%-45s %s\n" "9)  GitHub CLI" "10) Configurar firma GPG"
     printf "%-45s %s\n" "11) Spotify" "12) VLC"
     printf "%-45s %s\n" "13) Utilitarios" "14) oh-my-posh"
-    printf "%-45s %s\n" "15) Carpeta repo" "16) Contexto de agentes y repos"
+    printf "%-45s %s\n" "15) Carpeta ~/misRepos" "16) Contexto de agentes y repos"
     printf "%-45s %s\n" "17) Limpiar sistema" "18) Quitar bloatware"
     printf "%-45s %s\n" "19) SysInfo" "20) Ver estado"
     printf "%-45s %s\n" "21) Ollama headless (target + modo-texto)" "22) Escritorios, Konsole y capturas (KDE)"

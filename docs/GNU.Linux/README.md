@@ -1,21 +1,22 @@
 # :robot:
 
-Esto, que empezó como una chuleta de cosas por hacer cuando instalaba la distribución de elementaryOS en un ordenador nuevo, ha crecido hasta convertirse en un chuletón que automatiza (hasta donde es posible) las cosas que hago cuando instalo casi que cualquier distribución de GNU/Linux en un ordenador nuevo.
+Esto, que empezó como una chuleta de cosas por hacer cuando instalaba la distribución de elementaryOS en un ordenador nuevo, ha crecido hasta convertirse en un chuletón que automatiza (hasta donde es posible) las cosas que hago cuando instalo Debian, Ubuntu, Fedora, RHEL o una de sus derivadas en un ordenador nuevo.
 
 ```console
 SCRIPT DE CONFIGURACIÓN LINUX
 manuel@Ubuntu 25.10
-git: manuel@oficina | Chrome | VSCode | Agentes: [C/V/O]/H
+git: manuel@oficina | Chrome | VSCode
+Agentes: Claude, Vibe, OpenCode, Coding Helper | Contexto: enlazado
 ==============================================
 
 1)  Todo!                                     2)  Dependencias básicas
 3)  Configurar Git                            4)  Google Chrome
 5)  JDK & graphviz                            6)  PlantUML
-7)  Visual Studio Code                        8)  Workspace IA (Agentes + bundungun)
+7)  Visual Studio Code                        8)  Agentes de IA, bundungun y corral
 9)  GitHub CLI                                10) Configurar firma GPG
 11) Spotify                                   12) VLC
 13) Utilitarios                               14) oh-my-posh
-15) Carpeta repo                              16) Contexto de agentes y repos
+15) Carpeta ~/misRepos                        16) Contexto de agentes y repos
 17) Limpiar sistema                           18) Quitar bloatware
 19) SysInfo                                   20) Ver estado
 21) Ollama headless (target + modo-texto)     22) Escritorios, Konsole y capturas (KDE)
