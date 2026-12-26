@@ -81,7 +81,8 @@ Es acceso manual directo a cada agente: cada panel es una sesión interactiva in
 
 ### Lanzador bundungun
 
-<img src="../../images/bundungunLogo.png" width=25% align=right>
+|![](/images/bundungunLogo.png)|![](/images/bundungun2026.png)|
+|-|-|
 
 El script crea un lanzador llamado `bundungun` en `~/.local/bin/` que:
 
