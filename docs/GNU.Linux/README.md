@@ -53,7 +53,7 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 
 ### ¿Qué hace ahora el script?
 
-- Detecta la distro y adapta cada instalación. Solo admite las que usan `apt` (Debian/Ubuntu) o `dnf` (Fedora).
+- Detecta la distro y adapta cada instalación. Solo admite las que usan `apt` (Debian/Ubuntu) o `dnf` (Fedora). En cualquier otra se detiene antes de tocar nada.
 - Instala Chrome; luego pausa para que lo configures como predeterminado e inicies sesión en GitHub.
 - Configura Git (nombre/email), GPG con pinentry según escritorio y GitHub CLI + extensión Classroom.
 - Java (elige versión), graphviz, PlantUML; VSCode.
