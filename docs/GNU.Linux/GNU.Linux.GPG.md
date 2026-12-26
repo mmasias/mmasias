@@ -10,10 +10,10 @@ Este tutorial explica cómo configurar la firma de commits en Git usando GPG par
 sudo apt-get install gnupg
 ```
 
-### Manjaro
+### Fedora
 
 ```bash
-sudo pacman -Syu gnupg
+sudo dnf install gnupg2
 ```
 
 ### macOS (usando Homebrew)
