@@ -122,25 +122,25 @@ detect_distro() {
         . /etc/os-release
         DISTRO=$ID
         DISTRO_FAMILY=""
+        local pkg_manager=""
 
         # Determinar la familia de la distribución con casos adicionales
         if [[ "$ID" == "ubuntu" || "$ID" == "debian" || "$ID" == "linuxmint" || "$ID" == "elementary" || "$ID" == "pop" || "$ID" == "zorin" || "$ID_LIKE" == *"debian"* || "$ID_LIKE" == *"ubuntu"* ]]; then
             DISTRO_FAMILY="debian"
+            pkg_manager="apt"
         elif [[ "$ID" == "fedora" || "$ID" == "rhel" || "$ID" == "centos" || "$ID" == "rocky" || "$ID" == "almalinux" || "$ID_LIKE" == *"fedora"* || "$ID_LIKE" == *"rhel"* ]]; then
             DISTRO_FAMILY="rpm"
+            pkg_manager="dnf"
         else
-            warning "Distribución '$ID' no reconocida específicamente, intentando detectar gestor de paquetes..."
-            # Fallback: detectar por gestor de paquetes disponible
-            if command -v apt &> /dev/null; then
-                DISTRO_FAMILY="debian"
-                info "Detectado gestor apt, asumiendo familia Debian"
-            elif command -v dnf &> /dev/null; then
-                DISTRO_FAMILY="rpm"
-                info "Detectado gestor dnf, asumiendo familia RPM"
-            else
-                error "Este script solo admite distribuciones con apt o dnf"
-                exit 1
-            fi
+            error "Distribución no admitida: ${PRETTY_NAME:-$ID}"
+            info "Este script solo funciona en Debian, Ubuntu, Fedora, RHEL y sus derivadas."
+            exit 1
+        fi
+
+        # Hay variantes con el mismo ID cuyo sistema base es de solo lectura
+        if [ -e /run/ostree-booted ] || ! command -v "$pkg_manager" &> /dev/null; then
+            error "Distribución no admitida: ${PRETTY_NAME:-$ID} no instala paquetes con $pkg_manager"
+            exit 1
         fi
 
         success "Distribución detectada: $DISTRO (Familia: $DISTRO_FAMILY)"
