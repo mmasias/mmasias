@@ -880,24 +880,12 @@ configure_terminator_layout() {
       order = 0
       profile = default
       command = 'bash -c "[ -s ~/.nvm/nvm.sh ] && . ~/.nvm/nvm.sh; claude"'
-    [[[child3]]]
-      type = VPaned
+    [[[terminal3]]]
+      type = Terminal
       parent = child1
       order = 1
-      position = 504
-      ratio = 0.5
-    [[[terminal4]]]
-      type = Terminal
-      parent = child3
-      order = 0
       profile = corral-log
       command = 'bash -c "~/.local/bin/corral-tail opencode"'
-    [[[terminal5]]]
-      type = Terminal
-      parent = child3
-      order = 1
-      profile = corral-log
-      command = 'bash -c "~/.local/bin/corral-tail ollama"'
 [plugins]
 EOF
 
@@ -1002,7 +990,7 @@ install_corral_tail_script() {
 #!/bin/bash
 agente="$1"
 if [ -z "$agente" ]; then
-    echo "Uso: corral-tail <opencode|ollama>"
+    echo "Uso: corral-tail <agente>   (hoy: opencode)"
     exit 1
 fi
 
@@ -1062,7 +1050,7 @@ configure_corral_launcher() {
 # --history : no borra nada, conserva los logs de sesiones anteriores.
 # --reset   : ademas de los logs, borra output*.md de cada becario y el estado
 #             persistido de jobs -- empezar de cero, sin rastro de nada anterior.
-AGENTES="opencode ollama"
+AGENTES="opencode"
 
 DO_CLEAN=true
 DO_RESET=false
