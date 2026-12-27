@@ -105,16 +105,15 @@ El script crea además un lanzador `corral` en `~/.local/bin/` pensado para el m
 - **Panel izquierdo (grande)**: Claude Code (`claude`), el orquestador.
 - **Columna derecha**: un panel de solo lectura con la actividad de OpenCode, en fuente reducida (JetBrainsMono Nerd Font Mono SemiBold 9).
 
-El panel de la derecha ejecuta `corral-tail opencode`, un script también creado en `~/.local/bin/` que sigue el log del job MCP asíncrono más reciente de ese becario (`/tmp/<agente>_job_<id>.log`, escrito por `~/mcp-servers/<agente>_mcp.py`). El nombre del log cambia en cada invocación, así que `corral-tail` reengancha el `tail -F` cada vez que detecta un log más nuevo. Si `~/mcp-servers/<agente>_mcp.py` no existe en la máquina (CORRAL no desplegado ahí), el panel lo avisa y no falla.
+El panel de la derecha ejecuta `corral-tail opencode`, un script también creado en `~/.local/bin/` que muestra la actividad del encargo más reciente de ese becario (`~/.local/share/corral/jobs/<id>/log`) y cambia solo al siguiente. Los encargos terminados antes de abrir el panel no se muestran. Si `~/mcp-servers/<agente>_mcp.py` no existe en la máquina (CORRAL no desplegado ahí), el panel lo avisa y no falla.
 
 Uso:
 ```bash
-corral            # borra los logs de /tmp de los becarios antes de abrir el layout (por defecto)
-corral --history  # no borra nada, conserva los logs de sesiones anteriores
-corral --reset    # ademas de los logs, borra output.md/output-<job_id>.md y el estado de jobs persistido
+corral            # abre el layout, sin borrar nada
+corral --reset    # borra antes los encargos ya terminados
 ```
 
-Por defecto `corral` empieza en limpio — evita confundir actividad de una sesión vieja con la de ahora (el caso de uso más común al abrir el layout). `--history` es el opt-in para cuando sí quieres ver el pasado (depurar el error de un job de hace días, por ejemplo). `--reset` es más agresivo: además de los logs, borra los resultados (`output*.md`) de cada becario en `~/misRepos/corral/<agente>/` y `~/.local/share/corral/jobs_<agente>.json` (el registro que usa `base.py` para reconstruir jobs tras un reinicio del servidor).
+Cada encargo guarda su respuesta y su log en su propia carpeta, y el servidor de CORRAL borra los terminados hace más de 7 días.
 
 > El servidor MCP de OpenCode lo despliega `myClaudeContext` (opción 16) con el instalador de pyCorral.
 

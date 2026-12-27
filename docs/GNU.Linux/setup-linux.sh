@@ -976,10 +976,9 @@ configure_bundungun_launcher() {
     success "bundungun disponible en el PATH"
 }
 
-# Wrapper que sigue el log del job MCP mas reciente de un becario CORRAL.
-# Los servidores (~/mcp-servers/<agente>_mcp.py) escriben /tmp/<agente>_job_<id>.log
-# por invocacion asincrona; el nombre cambia en cada job, asi que reenganchamos el
-# tail cada vez que aparece un log mas reciente.
+# Wrapper que sigue el log del encargo mas reciente de un becario CORRAL.
+# Cada encargo tiene su carpeta, ~/.local/share/corral/jobs/<id>/, asi que
+# reenganchamos el tail cada vez que aparece uno nuevo.
 install_corral_tail_script() {
     local bin_dir="$HOME/.local/bin"
     local script="$bin_dir/corral-tail"
@@ -1000,8 +999,9 @@ if [ ! -f "$HOME/mcp-servers/${agente}_mcp.py" ]; then
     exit 0
 fi
 
+jobs="$HOME/.local/share/corral/jobs"
 echo "== $agente =="
-echo "Esperando actividad (job MCP asincrono)..."
+echo "Esperando actividad..."
 
 current=""
 tail_pid=""
@@ -1012,14 +1012,28 @@ cleanup() {
 }
 trap cleanup INT TERM
 
+# Solo interesan los encargos en marcha al abrir el panel y los que lleguen despues
+abierto=$(mktemp)
+trap 'rm -f "$abierto"' EXIT
+
+ultimo_encargo() {
+    ls -t "$jobs"/????????/estado.json 2>/dev/null | while read -r estado; do
+        job=$(dirname "$estado")
+        grep -q "\"agente\": \"$agente\"" "$estado" || continue
+        [ -f "$job/resultado" ] && [ ! "$job/resultado" -nt "$abierto" ] && continue
+        echo "$job"
+        break
+    done
+}
+
 while true; do
-    newest=$(ls -t "/tmp/${agente}_job_"*.log 2>/dev/null | head -1)
-    if [ -n "$newest" ] && [ "$newest" != "$current" ]; then
+    job=$(ultimo_encargo)
+    if [ -n "$job" ] && [ "$job" != "$current" ]; then
         [ -n "$tail_pid" ] && kill "$tail_pid" 2>/dev/null
-        current="$newest"
+        current="$job"
         echo
-        echo "== $agente: $(basename "$current") =="
-        tail -F -n 15 "$current" &
+        echo "== $agente: $(basename "$job") =="
+        tail -F -n 15 "$job/log" 2>/dev/null &
         tail_pid=$!
     fi
     sleep 2
@@ -1045,33 +1059,11 @@ configure_corral_launcher() {
         launcher_prepare
         cat <<'EOF'
 
-# Por defecto, corral borra los logs de /tmp de los becarios antes de
-# empezar (evita confundir actividad vieja de otra sesion con la de ahora).
-# --history : no borra nada, conserva los logs de sesiones anteriores.
-# --reset   : ademas de los logs, borra output*.md de cada becario y el estado
-#             persistido de jobs -- empezar de cero, sin rastro de nada anterior.
-AGENTES="opencode"
-
-DO_CLEAN=true
-DO_RESET=false
-
-for arg in "$@"; do
-    case "$arg" in
-        --history) DO_CLEAN=false ;;
-        --reset) DO_RESET=true ;;
-    esac
-done
-
-if [ "$DO_CLEAN" = true ] || [ "$DO_RESET" = true ]; then
-    for a in $AGENTES; do
-        rm -f "/tmp/${a}_job_"*.log
-    done
-fi
-
-if [ "$DO_RESET" = true ]; then
-    for a in $AGENTES; do
-        rm -f "$HOME/misRepos/corral/$a/output.md" "$HOME/misRepos/corral/$a/output-"*.md
-        rm -f "$HOME/.local/share/corral/jobs_$a.json"
+# --reset : borra los encargos ya terminados. Sin él no se borra nada: el servidor de
+#           CORRAL limpia los que tienen mas de 7 dias.
+if [ "$1" = "--reset" ]; then
+    for resultado in "$HOME/.local/share/corral/jobs"/????????/resultado; do
+        [ -f "$resultado" ] && rm -rf "$(dirname "$resultado")"
     done
 fi
 
