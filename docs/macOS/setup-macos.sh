@@ -481,6 +481,14 @@ configure_bundungun_launcher() {
 # bundungun - abre iTerm2 con el layout "sabios" en la carpeta actual:
 # Claude Code a la izquierda; Mistral Vibe y OpenCode a la derecha.
 
+# Abierto desde una sesión de Claude Code, los paneles no deben heredar su entorno
+# (CLAUDE_CONFIG_DIR se conserva: elige la cuenta)
+if [ -n "$CLAUDECODE" ]; then
+    for v in $(compgen -e | grep -E '^(CLAUDECODE$|CLAUDE_CODE_|CLAUDE_PID$|CLAUDE_EFFORT$|AI_AGENT$)'); do unset "$v"; done
+    [ "$GIT_EDITOR" = "true" ] && unset GIT_EDITOR
+    PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/\.claude/rm-guard/' | paste -sd: -)
+fi
+
 # Ruta entre comillas simples, válida también si contiene espacios o apóstrofos
 DIR="'$(pwd | sed "s/'/'\\\\''/g")'"
 PREP="cd $DIR; [ -s ~/.nvm/nvm.sh ] && . ~/.nvm/nvm.sh"
