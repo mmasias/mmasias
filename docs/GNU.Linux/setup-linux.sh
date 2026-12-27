@@ -925,6 +925,45 @@ ensure_local_bin_in_path() {
     fi
 }
 
+# Principio común de bundungun y corral (se escribe dentro de cada lanzador)
+launcher_prepare() {
+    cat <<'EOF'
+if ! command -v terminator >/dev/null 2>&1; then
+    echo "Terminator no está instalado: ejecuta setup-linux.sh, opción 8." >&2
+    exit 1
+fi
+
+# Abierto desde una sesión de Claude Code, los paneles no deben heredar su entorno
+# (CLAUDE_CONFIG_DIR se conserva: elige la cuenta)
+if [ -n "$CLAUDECODE" ]; then
+    for v in $(compgen -e | grep -E '^(CLAUDECODE$|CLAUDE_CODE_|CLAUDE_PID$|CLAUDE_EFFORT$|AI_AGENT$)'); do unset "$v"; done
+    [ "$GIT_EDITOR" = "true" ] && unset GIT_EDITOR
+    PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/\.claude/rm-guard/' | paste -sd: -)
+fi
+EOF
+}
+
+# Final común: abre Terminator con el layout indicado. Con setsid no depende de la
+# terminal o sesión que lo lanza. Si ya hay un Terminator abierto, este proceso le
+# pide otra ventana y termina con 0: solo es un fallo si termina con error.
+launcher_open() {
+    echo "LAYOUT=$1"
+    cat <<'EOF'
+setsid terminator --working-directory="$PWD" --layout="$LAYOUT" </dev/null >/dev/null 2>&1 &
+pid=$!
+sleep 2
+if ! kill -0 "$pid" 2>/dev/null; then
+    wait "$pid"
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        echo "Terminator no ha arrancado (error $rc). Para ver el motivo: terminator --layout=$LAYOUT" >&2
+        exit 1
+    fi
+fi
+exit 0
+EOF
+}
+
 configure_bundungun_launcher() {
     info "Creando lanzador bundungun en ~/.local/bin..."
 
@@ -933,14 +972,14 @@ configure_bundungun_launcher() {
 
     mkdir -p "$bin_dir"
 
-    cat > "$launcher" <<'EOF'
-#!/bin/bash
-CURRENT_DIR="$(pwd)"
-terminator --working-directory="$CURRENT_DIR" --layout=sabios </dev/null >/dev/null 2>&1 &
-TERMINATOR_PID=$!
-sleep 2
-disown "$TERMINATOR_PID"
-EOF
+    {
+        echo '#!/bin/bash'
+        echo '# bundungun - abre Terminator en la carpeta actual con Claude Code, Mistral Vibe y OpenCode.'
+        echo
+        launcher_prepare
+        echo
+        launcher_open sabios
+    } > "$launcher"
 
     chmod +x "$launcher"
     info "Lanzador bundungun creado en $launcher"
@@ -1013,8 +1052,11 @@ configure_corral_launcher() {
 
     install_corral_tail_script
 
-    cat > "$launcher" <<'EOF'
-#!/bin/bash
+    {
+        echo '#!/bin/bash'
+        launcher_prepare
+        cat <<'EOF'
+
 # Por defecto, corral borra los logs de /tmp de los becarios antes de
 # empezar (evita confundir actividad vieja de otra sesion con la de ahora).
 # --history : no borra nada, conserva los logs de sesiones anteriores.
@@ -1045,12 +1087,9 @@ if [ "$DO_RESET" = true ]; then
     done
 fi
 
-CURRENT_DIR="$(pwd)"
-terminator --working-directory="$CURRENT_DIR" --layout=corral </dev/null >/dev/null 2>&1 &
-TERMINATOR_PID=$!
-sleep 2
-disown "$TERMINATOR_PID"
 EOF
+        launcher_open corral
+    } > "$launcher"
 
     chmod +x "$launcher"
     info "Lanzador corral creado en $launcher"
