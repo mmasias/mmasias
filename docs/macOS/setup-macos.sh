@@ -314,117 +314,103 @@ install_vscode() {
 # ──────────────────────────────────────────────
 # 8) Workspace IA: agentes + iTerm2 + bundungun
 # ──────────────────────────────────────────────
+# Instala un agente publicado en npm. $1: nombre  $2: paquete  $3: orden para ejecutarlo
+install_npm_agent() {
+    info "Instalando $1..."
+    if npm list -g "$2" &> /dev/null; then
+        success "$1 ya está instalado"
+    elif npm install -g "$2" && npm list -g "$2" &> /dev/null; then
+        success "$1 instalado correctamente"
+        info "Ejecutar con: $3"
+    else
+        error "No se pudo instalar $1"
+        return 1
+    fi
+}
+
+# Claude Code va con su instalador nativo: queda en ~/.local/bin y no depende de Node.
+# Si ya hay un claude, instalado por el método que sea, no se añade otra copia.
+install_claude() {
+    info "Instalando Claude Code..."
+
+    if command -v claude &> /dev/null; then
+        success "Claude Code ya está instalado"
+        return 0
+    fi
+
+    if curl -fsSL https://claude.ai/install.sh | bash && command -v claude &> /dev/null; then
+        success "Claude Code instalado correctamente"
+        info "Ejecutar con: claude"
+    else
+        error "No se pudo instalar Claude Code"
+        return 1
+    fi
+}
+
+# Mistral Vibe es una herramienta de Python: va con uv, en su propio entorno y sin sudo
+install_vibe() {
+    info "Instalando Mistral Vibe..."
+
+    if command -v vibe &> /dev/null; then
+        success "Mistral Vibe ya está instalado"
+        return 0
+    fi
+
+    if ! command -v uv &> /dev/null; then
+        info "Instalando uv..."
+        curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+    fi
+
+    if uv tool install mistral-vibe && command -v vibe &> /dev/null; then
+        success "Mistral Vibe instalado correctamente"
+        info "Ejecutar con: vibe"
+    else
+        error "No se pudo instalar Mistral Vibe"
+        return 1
+    fi
+}
+
 install_agents() {
     info "Instalando agentes de IA..."
 
-    if ! command -v npm &> /dev/null; then
-        warning "Node.js no está instalado. Es requerido para los agentes de IA."
-        info "Instalando Node.js automáticamente..."
-        install_nodejs || { error "No se pudo instalar Node.js."; return 1; }
-    fi
-
+    # claude, uv y vibe quedan en ~/.local/bin, que en un sistema recién instalado puede no
+    # estar en el PATH. nvm se carga después para ver también lo instalado con npm.
+    ensure_local_bin_in_path
     export NVM_DIR="$HOME/.nvm"
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
+    local agent_choice
     echo
     info "¿Qué agentes deseas instalar?"
     echo "1) Claude Code"
-    echo "2) Gemini CLI"
-    echo "3) Codex"
-    echo "4) Qwen Code"
-    echo "5) OpenCode AI"
-    echo "6) Coding Helper (Z.ai)"
-    echo "7) Todos"
-    read -p "Selecciona (1-7, o varios separados por comas): " agent_choice
+    echo "2) Mistral Vibe"
+    echo "3) OpenCode"
+    echo "4) Coding Helper (Z.ai)"
+    echo "5) Todos"
+    read -p "Selecciona (1-5, o varios separados por comas; Enter = todos): " agent_choice
+    [[ -z "$agent_choice" || "$agent_choice" == *5* || "$agent_choice" == *[Tt]odos* ]] && agent_choice="1,2,3,4"
 
-    local install_claude=false install_gemini=false install_codex_agent=false
-    local install_qwen=false install_opencode=false install_coding_helper=false
-
-    case $agent_choice in
-        *7*|*"todos"*|*"Todos"*)
-            install_claude=true; install_gemini=true; install_codex_agent=true
-            install_qwen=true;   install_opencode=true; install_coding_helper=true
-            ;;
-        *)
-            [[ $agent_choice == *1* ]] && install_claude=true
-            [[ $agent_choice == *2* ]] && install_gemini=true
-            [[ $agent_choice == *3* ]] && install_codex_agent=true
-            [[ $agent_choice == *4* ]] && install_qwen=true
-            [[ $agent_choice == *5* ]] && install_opencode=true
-            [[ $agent_choice == *6* ]] && install_coding_helper=true
-            ;;
-    esac
-
-    # Instalar Claude Code
-    if [ "$install_claude" = true ]; then
-        info "Instalando Claude Code..."
-        if npm list -g @anthropic-ai/claude-code &> /dev/null; then
-            success "Claude Code ya está instalado"
-        else
-            npm install -g @anthropic-ai/claude-code \
-                && success "Claude Code instalado correctamente" \
-                || error "No se pudo instalar Claude Code"
+    local failed=0
+    if [[ $agent_choice == *1* ]]; then
+        install_claude || failed=1
+    fi
+    if [[ $agent_choice == *2* ]]; then
+        install_vibe || failed=1
+    fi
+    # OpenCode y Coding Helper son paquetes de npm
+    if [[ $agent_choice == *[34]* ]] && ! command -v npm &> /dev/null; then
+        info "Falta Node.js, necesario para OpenCode y Coding Helper. Instalándolo..."
+        if ! install_nodejs; then
+            error "Sin Node.js no se pueden instalar OpenCode ni Coding Helper"
+            agent_choice="${agent_choice//[34]/}"
+            failed=1
         fi
     fi
-
-    # Instalar Gemini CLI
-    if [ "$install_gemini" = true ]; then
-        info "Instalando Gemini CLI..."
-        if npm list -g @google/gemini-cli &> /dev/null; then
-            success "Gemini CLI ya está instalado"
-        else
-            npm install -g @google/gemini-cli \
-                && success "Gemini CLI instalado correctamente" \
-                || error "No se pudo instalar Gemini CLI"
-        fi
+    if [[ $agent_choice == *3* ]]; then
+        install_npm_agent "OpenCode" "opencode-ai" "opencode" || failed=1
     fi
-
-    # Instalar Codex
-    if [ "$install_codex_agent" = true ]; then
-        info "Instalando Codex..."
-        if npm list -g @openai/codex &> /dev/null; then
-            success "Codex ya está instalado"
-        else
-            npm install -g @openai/codex \
-                && success "Codex instalado correctamente" \
-                || error "No se pudo instalar Codex"
-        fi
-    fi
-
-    # Instalar Qwen Code
-    if [ "$install_qwen" = true ]; then
-        info "Instalando Qwen Code..."
-        if npm list -g @qwen-code/qwen-code &> /dev/null; then
-            success "Qwen Code ya está instalado"
-        else
-            npm install -g @qwen-code/qwen-code@latest \
-                && success "Qwen Code instalado correctamente" \
-                || error "No se pudo instalar Qwen Code"
-        fi
-    fi
-
-    # Instalar OpenCode AI
-    if [ "$install_opencode" = true ]; then
-        info "Instalando OpenCode AI..."
-        if npm list -g opencode-ai &> /dev/null; then
-            success "OpenCode AI ya está instalado"
-        else
-            npm install -g opencode-ai \
-                && success "OpenCode AI instalado correctamente" \
-                || error "No se pudo instalar OpenCode AI"
-        fi
-    fi
-
-    # Instalar Coding Helper (Z.ai)
-    if [ "$install_coding_helper" = true ]; then
-        info "Instalando Coding Helper (Z.ai)..."
-        if npm list -g @z_ai/coding-helper &> /dev/null; then
-            success "Coding Helper ya está instalado"
-        else
-            npm install -g @z_ai/coding-helper \
-                && success "Coding Helper instalado correctamente" \
-                || error "No se pudo instalar Coding Helper"
-        fi
+    if [[ $agent_choice == *4* ]]; then
+        install_npm_agent "Coding Helper" "@z_ai/coding-helper" "npx @z_ai/coding-helper" || failed=1
     fi
 
     # Instalar iTerm2 y configurar workspace
@@ -436,7 +422,12 @@ install_agents() {
         warning "iTerm2 no se instaló correctamente. Los agentes están instalados pero bundungun no estará disponible."
     fi
 
-    success "Agentes de IA configurados correctamente"
+    if [[ $failed -eq 0 ]]; then
+        success "Agentes de IA configurados correctamente"
+    else
+        warning "Algún agente no se instaló: revisa los errores y repite la opción 8"
+        return 1
+    fi
 }
 
 # Instalar iTerm2
@@ -477,7 +468,7 @@ ensure_local_bin_in_path() {
     [[ "$added" == false ]] && info "~/.local/bin ya estaba en PATH"
 }
 
-# Lanzador bundungun para macOS (iTerm2 con layout "sabios" via osascript)
+# Lanzador bundungun para macOS (iTerm2 con layout "sabios" vía osascript)
 configure_bundungun_launcher() {
     info "Creando lanzador bundungun en ~/.local/bin..."
 
@@ -485,43 +476,31 @@ configure_bundungun_launcher() {
     local launcher="$bin_dir/bundungun"
     mkdir -p "$bin_dir"
 
-    # Nota: usamos 'BUNDUNGUN' sin comillas para que ${CURRENT_DIR} se expanda
-    # al ejecutar bundungun, NO al escribir el archivo.
-    # Las comillas dobles en el osascript -e se escapan con \"
     cat > "$launcher" <<'BUNDUNGUN'
 #!/bin/bash
-# bundungun - lanza iTerm2 con el layout "sabios" (4 agentes IA)
-CURRENT_DIR="$(pwd)"
+# bundungun - abre iTerm2 con el layout "sabios" en la carpeta actual:
+# Claude Code a la izquierda; Mistral Vibe y OpenCode a la derecha.
 
-osascript -e "
-tell application \"iTerm\"
-    activate
-    set W to (create window with default profile)
-    set zoomed of W to true
-    tell W
-        set S1 to current session of current tab
-        tell S1
-            write text \"cd '${CURRENT_DIR}' && source ~/.nvm/nvm.sh 2>/dev/null; claude\"
-            set S2 to (split vertically with default profile)
-        end tell
-        tell S2
-            write text \"cd '${CURRENT_DIR}' && source ~/.nvm/nvm.sh 2>/dev/null; gemini\"
-        end tell
-        tell S1
-            set S3 to (split horizontally with default profile)
-        end tell
-        tell S3
-            write text \"cd '${CURRENT_DIR}' && source ~/.nvm/nvm.sh 2>/dev/null; opencode\"
-        end tell
-        tell S2
-            set S4 to (split horizontally with default profile)
-        end tell
-        tell S4
-            write text \"cd '${CURRENT_DIR}' && source ~/.nvm/nvm.sh 2>/dev/null; qwen\"
-        end tell
+# Ruta entre comillas simples, válida también si contiene espacios o apóstrofos
+DIR="'$(pwd | sed "s/'/'\\\\''/g")'"
+PREP="cd $DIR; [ -s ~/.nvm/nvm.sh ] && . ~/.nvm/nvm.sh"
+
+osascript - "$PREP; claude" "$PREP; vibe" "$PREP; opencode" >/dev/null <<'APPLESCRIPT'
+on run argv
+    tell application "iTerm"
+        activate
+        set W to (create window with default profile)
+        set zoomed of W to true
+        set S1 to current session of current tab of W
+        tell S1 to set S2 to (split vertically with default profile)
+        tell S2 to set S3 to (split horizontally with default profile)
+        tell S1 to write text (item 1 of argv)
+        tell S2 to write text (item 2 of argv)
+        tell S3 to write text (item 3 of argv)
+        tell S1 to select
     end tell
-end tell
-"
+end run
+APPLESCRIPT
 BUNDUNGUN
 
     chmod +x "$launcher"
@@ -1121,22 +1100,16 @@ check_status() {
     echo "AGENTES DE IA"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-    if command -v npm &> /dev/null; then
-        _check_agent() {
-            printf "%-40s " "$1:"
-            npm list -g "$2" &> /dev/null \
-                && echo -e "${GREEN}✓ INSTALADO${NC}" \
-                || echo -e "${RED}✗ NO INSTALADO${NC}"
-        }
-        _check_agent "Claude Code"          "@anthropic-ai/claude-code"
-        _check_agent "Gemini CLI"           "@google/gemini-cli"
-        _check_agent "Codex"                "@openai/codex"
-        _check_agent "Qwen Code"            "@qwen-code/qwen-code"
-        _check_agent "OpenCode AI"          "opencode-ai"
-        _check_agent "Coding Helper (Z.ai)" "@z_ai/coding-helper"
-    else
-        echo -e "${YELLOW}[INFO]${NC} npm no está instalado. Los agentes de IA requieren Node.js/npm."
-    fi
+    # nvm es una función del shell: hay que cargarla para ver lo instalado con npm
+    [ -s "$HOME/.nvm/nvm.sh" ] && \. "$HOME/.nvm/nvm.sh"
+    check_item "Claude Code"  "claude"
+    check_item "Mistral Vibe" "vibe"
+    check_item "OpenCode"     "opencode"
+
+    printf "%-40s " "Coding Helper (Z.ai):"
+    npm list -g @z_ai/coding-helper &> /dev/null \
+        && echo -e "${GREEN}✓ INSTALADO${NC}" \
+        || echo -e "${RED}✗ NO INSTALADO${NC}"
 
     echo
     echo "======================================"
@@ -1156,14 +1129,12 @@ show_menu() {
     [ -d "/Applications/Google Chrome.app" ] && chrome_status="Chrome"
     [ -d "/Applications/Visual Studio Code.app" ] && code_status="VSCode"
 
-    local agent_c agent_o agent_g agent_q agent_x agent_h
+    local agent_c agent_v agent_o agent_h
     agent_c=$(command -v claude   &> /dev/null && echo "C" || echo "-")
+    agent_v=$(command -v vibe     &> /dev/null && echo "V" || echo "-")
     agent_o=$(command -v opencode &> /dev/null && echo "O" || echo "-")
-    agent_g=$(command -v gemini   &> /dev/null && echo "G" || echo "-")
-    agent_q=$(command -v qwen     &> /dev/null && echo "Q" || echo "-")
-    agent_x=$(command -v codex    &> /dev/null && echo "X" || echo "-")
     agent_h=$(npm list -g @z_ai/coding-helper &> /dev/null 2>&1 && echo "H" || echo "-")
-    local agents_summary="[$agent_c/$agent_o/$agent_g/$agent_q]/$agent_x/$agent_h"
+    local agents_summary="[$agent_c/$agent_v/$agent_o]/$agent_h"
 
     local tools_line=""
     [[ -n "$git_user" ]] && tools_line="git: $git_user | "

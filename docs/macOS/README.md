@@ -5,7 +5,7 @@ Esto es un fork del [script de configuración para GNU/Linux](../GNU.Linux/READM
 ```console
 SCRIPT DE CONFIGURACIÓN macOS
 manuel@macOS 15.4.1 (Apple Silicon (arm64))
-git: manuel@macMini | Chrome | VSCode | Agentes: [C/O/G/Q]/X/H
+git: manuel@macMini | Chrome | VSCode | Agentes: [C/V/O]/H
 ==============================================
 
 1)  Todo!                                     2)  Dependencias básicas + Homebrew
@@ -27,12 +27,12 @@ Ingresa tu opción:
 
 ### Automática (instalación completa)
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mmasias/mmasias/main/macOS/setup-macos.sh | bash
+curl -fsSL https://raw.githubusercontent.com/mmasias/mmasias/main/docs/macOS/setup-macos.sh | bash
 ```
 
 ### Interactiva (menú de opciones)
 ```bash
-curl -O https://raw.githubusercontent.com/mmasias/mmasias/main/macOS/setup-macos.sh
+curl -O https://raw.githubusercontent.com/mmasias/mmasias/main/docs/macOS/setup-macos.sh
 bash setup-macos.sh
 ```
 
@@ -53,7 +53,7 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 - Instala Chrome y pausa para que configures el navegador por defecto y hagas login en GitHub antes de continuar.
 - Configura Git (nombre/email), GPG con **pinentry-mac** (integración con el llavero de macOS) y GitHub CLI + extensión Classroom.
 - Java (elige entre Temurin 11/17/21 u OpenJDK), graphviz, PlantUML; VSCode via cask.
-- Node.js v24 vía nvm, agentes de IA (`claude-code`, `gemini-cli`, `codex`, `qwen-code`, `opencode-ai`, `@z_ai/coding-helper`).
+- Node.js v24 vía nvm, agentes de IA (Claude Code con su instalador nativo, Mistral Vibe, OpenCode y Coding Helper).
 - Utilitarios: tree, htop, fastfetch, bat, fd, ripgrep, tmux, vim, eza, DOSBox-X, KDEnLive.
 - Virtualización: **VirtualBox** en Intel; en Apple Silicon ofrece también **UTM** (recomendado).
 - oh-my-posh con Nerd Fonts (FiraCode y MesloLG) instaladas via cask, tema configurable (por defecto: nordtron).
@@ -68,7 +68,7 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 | Detección del sistema | familia de distro | **arquitectura** (arm64 / x86_64) |
 | Apps GUI | paquetes del repo | `brew install --cask` |
 | Terminal multi-panel | Terminator | **iTerm2** |
-| bundungun | `--layout=sabios` en Terminator | **osascript** (4 splits en iTerm2) |
+| bundungun | `--layout=sabios` en Terminator | **osascript** (3 paneles en iTerm2) |
 | GPG pinentry | gnome3 / qt / gtk (según DE) | **pinentry-mac** (llavero nativo) |
 | Nerd Fonts | descarga ZIP manual | `brew install --cask font-*` |
 | oh-my-posh temas | `~/.poshthemes/` | `$(brew --prefix oh-my-posh)/themes/` |
@@ -78,12 +78,11 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 
 ## iTerm2 con layout "sabios"
 
-Al igual que en Linux con Terminator, el script configura un workspace de 4 paneles en iTerm2. Cada panel arranca directamente un agente de IA:
+Al igual que en Linux con Terminator, el script configura un workspace de 3 paneles en iTerm2. Cada panel arranca directamente un agente de IA:
 
-- **Panel superior izquierdo**: Claude Code (`claude`)
-- **Panel superior derecho**: Gemini CLI (`gemini`)
-- **Panel inferior izquierdo**: OpenCode AI (`opencode`)
-- **Panel inferior derecho**: Qwen Code (`qwen`)
+- **Panel izquierdo**: Claude Code (`claude`)
+- **Panel superior derecho**: Mistral Vibe (`vibe`)
+- **Panel inferior derecho**: OpenCode (`opencode`)
 
 La disposición se genera mediante AppleScript (osascript), por lo que no requiere ningún plugin adicional de iTerm2.
 
@@ -91,7 +90,7 @@ La disposición se genera mediante AppleScript (osascript), por lo que no requie
 
 <img src="../../images/bundungunLogo.png" width=25% align=right>
 
-El lanzador `bundungun` funciona exactamente igual que en Linux: se ejecuta desde cualquier directorio, conserva la ubicación actual y abre los 4 agentes listos para trabajar. La diferencia interna es que en macOS usa `osascript` para orquestar iTerm2 en lugar de los argumentos de Terminator.
+El lanzador `bundungun` funciona exactamente igual que en Linux: se ejecuta desde cualquier directorio, conserva la ubicación actual y abre los 3 agentes listos para trabajar. La diferencia interna es que en macOS usa `osascript` para orquestar iTerm2 en lugar de los argumentos de Terminator.
 
 ```bash
 bundungun
@@ -140,7 +139,7 @@ Git GPG signing:                         ✓ CONFIGURADO
 AGENTES DE IA
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Claude Code:                             ✓ INSTALADO
-Gemini CLI:                              ✓ INSTALADO
-Codex:                                   ✓ INSTALADO
-Qwen Code:                               ✓ INSTALADO
+Mistral Vibe:                            ✓ INSTALADO
+OpenCode:                                ✓ INSTALADO
+Coding Helper (Z.ai):                    ✓ INSTALADO
 ```
