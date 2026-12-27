@@ -487,9 +487,21 @@ PREP="cd $DIR; [ -s ~/.nvm/nvm.sh ] && . ~/.nvm/nvm.sh"
 
 osascript - "$PREP; claude" "$PREP; vibe" "$PREP; opencode" >/dev/null <<'APPLESCRIPT'
 on run argv
+    set wasRunning to application "iTerm" is running
     tell application "iTerm"
         activate
-        set W to (create window with default profile)
+        -- Al arrancar, iTerm2 abre su propia ventana: se aprovecha en vez de crear otra
+        if not wasRunning then
+            repeat 30 times
+                if (count of windows) > 0 then exit repeat
+                delay 0.1
+            end repeat
+        end if
+        if not wasRunning and (count of windows) is 1 then
+            set W to current window
+        else
+            set W to (create window with default profile)
+        end if
         set zoomed of W to true
         set S1 to current session of current tab of W
         tell S1 to set S2 to (split vertically with default profile)
