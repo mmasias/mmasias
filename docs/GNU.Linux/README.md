@@ -76,7 +76,7 @@ El script configura automáticamente Terminator con un layout personalizado de 3
 - **Arriba a la derecha**: Mistral Vibe (`vibe`)
 - **Abajo a la derecha**: OpenCode (`opencode`)
 
-La configuración incluye la fuente JetBrainsMono Nerd Font Mono SemiBold 15 y se guarda en `~/.config/terminator/config`.
+La configuración incluye la fuente JetBrainsMono Nerd Font Mono SemiBold 13 y se guarda en `~/.config/terminator/config`.
 
 Es acceso manual directo a cada agente: cada panel es una sesión interactiva independiente, no refleja cómo Claude Code orquesta a los demás vía CORRAL/MCP en el uso diario. Para eso está el lanzador `corral` (ver abajo).
 

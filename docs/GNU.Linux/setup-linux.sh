@@ -807,7 +807,7 @@ configure_terminator_layout() {
 [keybindings]
 [profiles]
   [[default]]
-    font = JetBrainsMono Nerd Font Mono SemiBold 15
+    font = JetBrainsMono Nerd Font Mono SemiBold 13
     use_system_font = False
   [[corral-log]]
     font = JetBrainsMono Nerd Font Mono SemiBold 9
