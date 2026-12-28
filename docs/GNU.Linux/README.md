@@ -367,7 +367,8 @@ Claude Code tiene instalador propio, Mistral Vibe necesita `uv` y los demás, No
 ```bash
 curl -fsSL https://claude.ai/install.sh | bash
 npm install -g opencode-ai @z_ai/coding-helper
-uv tool install mistral-vibe
+uv python install 3.13
+uv tool install --python 3.13 mistral-vibe
 ```
 
 ## PlantUML
