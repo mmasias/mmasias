@@ -704,7 +704,9 @@ install_vibe() {
         fi
     fi
 
-    if uv tool install mistral-vibe && command -v vibe &> /dev/null; then
+    # Con Python 3.13 propio: con el del sistema falla si alguna dependencia aún no está
+    # compilada para esa versión (Fedora 45 trae Python 3.15 y tree-sitter llega a 3.14)
+    if uv python install 3.13 && uv tool install --python 3.13 mistral-vibe && command -v vibe &> /dev/null; then
         success "Mistral Vibe instalado correctamente"
         info "Ejecutar con: vibe"
     else
