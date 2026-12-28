@@ -1359,8 +1359,21 @@ disable_kde_effects() {
     set_kde_option "$stamp" ksplashrc KSplash Theme None
     set_kde_option "$stamp" klaunchrc FeedbackStyle BusyCursor false
     set_kde_option "$stamp" klaunchrc FeedbackStyle TaskbarButton false
+    set_kde_panels_opaque
 
     success "Efectos y animaciones desactivados. Lo que siga animado cambiará al volver a iniciar sesión."
+}
+
+# Paneles opacos, y con ellos sus menús. En "Adaptable", el valor de serie, son transparentes
+# si ninguna ventana toca el panel. Se pide a Plasma, que lo aplica al momento y lo guarda.
+# Para deshacerlo: configuración del panel, Opacidad, Adaptable.
+set_kde_panels_opaque() {
+    local script='panels().forEach(function(p) { if (p.opacity != "opaque") p.opacity = "opaque"; print(p.opacity + ";"); })'
+    local result
+    result=$(busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$script" 2> /dev/null) || true
+    if [[ "$result" != *opaque* || "$result" == *adaptive* || "$result" == *translucent* ]]; then
+        warning "No se pudo poner opaco el panel: hacerlo en su configuración, Opacidad, Opaco"
+    fi
 }
 
 # Escribe una opción solo si cambia, con copia previa del fichero (una por ejecución)
