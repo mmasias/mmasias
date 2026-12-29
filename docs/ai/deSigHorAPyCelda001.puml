@@ -1,0 +1,41 @@
+@startgantt
+<style>
+ganttDiagram {
+  task { FontSize 15
+    Margin 4 }
+  milestone { FontSize 15 }
+  separator { FontSize 16
+    FontStyle bold }
+  timeline { FontSize 13 }
+}
+</style>
+language es
+printscale quarterly zoom 3.2
+Project starts 2025-01-01
+
+-- pySigHor --
+[Leer el código de 1998] starts 2025-01-28 and ends 2025-02-02
+[Modelar: 32 casos de uso] starts 2025-07-04 and ends 2025-07-27
+[Cuatro diseños] starts 2025-11-19 and ends 2026-01-20
+[Programar SigHor] starts 2026-02-15 and ends 2026-05-16
+
+-- Coordinar varios modelos --
+[bundungun] happens 2025-12-10
+[LYCAEUM] happens 2026-03-07
+[CORRAL] happens 2026-05-02
+[Poda] happens 2026-12-27
+
+-- Memoria --
+[Repositorio de memoria] happens 2026-03-20
+
+-- pyCelda --
+[Definir] starts 2026-07-31 and ends 2026-08-18
+[Construir y probar (beta)] starts 2026-08-18 and ends 2026-12-29
+
+[Leer el código de 1998] is colored in #CFE2F3
+[Modelar: 32 casos de uso] is colored in #CFE2F3
+[Cuatro diseños] is colored in #CFE2F3
+[Programar SigHor] is colored in #CFE2F3
+[Definir] is colored in #D9EAD3
+[Construir y probar (beta)] is colored in #D9EAD3
+@endgantt

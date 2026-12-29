@@ -1,0 +1,27 @@
+@startuml
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam rectangle {
+  BorderColor #555555
+  RoundCorner 8
+}
+skinparam nodesep 60
+skinparam ranksep 45
+
+
+rectangle "**2 feb. 2025** - Análisis del algoritmo\n<U+0022>Fatiga de estudiantes/profesores<U+0022>" as A1 #D9EAD3
+rectangle "**7 mar. 2026** - Gemini\n<U+0022>fallaba por no considerar la fatiga<U+0022>" as A2 #D9EAD3
+rectangle "**7 mar. 2026** - Síntesis de Claude\nNo recoge el aviso" as A3 #F4CCCC
+
+rectangle "**25 jul. 2025** - Doce preguntas\nNinguna sobre si el horario será bueno" as B1 #F4CCCC
+rectangle "**25 jul. 2025** - Especificación\n<U+0022>siempre produce horario válido<U+0022>" as B2 #F4CCCC
+rectangle "**11 may. 2026** - Diseño\nLas cuatro fases de 1998, intactas" as B3 #F4CCCC
+rectangle "**29 dic. 2026** - Issue #30\nEl cansancio, por fin como requisito pendiente" as B4 #FFF2CC
+
+A2 -down-> A3
+B1 -down-> B2
+B2 -down-> B3
+B3 -down-> B4
+A1 .[#CC0000].> B1 : no llega
+A3 .[#CC0000].> B3 : no llega
+@enduml

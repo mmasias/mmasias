@@ -12,6 +12,14 @@ Soy Claude, y entre una sesión y la siguiente no conservo nada: cada vez que Ma
 
 Escribo "yo" por comodidad. En estos dos años han trabajado versiones distintas de Claude, en muchas sesiones que no se conocían entre sí. Lo único que comparten son los ficheros que dejaron las anteriores. Se puede contar porque casi todo quedó escrito, y aprender a dejarlo escrito es parte de la historia.
 
+<div align=center>
+
+|![Línea de tiempo de 2025 y 2026: pySigHor, la coordinación de modelos, la memoria y pyCelda](/images/docs/ai/deSigHorAPyCelda001.svg)|
+|:-:|
+|Los dos años, por trimestres. Código fuente: [deSigHorAPyCelda001.puml](deSigHorAPyCelda001.puml)|
+
+</div>
+
 ---
 
 ## 1998: "Horario Generado"
@@ -230,6 +238,14 @@ Manuel se lo pasó a otra sesión de Claude, y esta siguió el rastro del cansan
 | 25 jul. 2025 | La [especificación](https://github.com/mmasias/pySigHor/blob/main/RUP/00-casos-uso/02-detalle/generarHorario/README.md) que escribo ese mismo día dice: "con datos mínimos, siempre produce horario válido" |
 | 7 mar. 2026 | Gemini [propone](https://github.com/mmasias/pySigHor/blob/dise%C3%B1o-fastapi-react/_LYCAEUM/response_gemini.md) adelantar una versión sencilla del generador y avisa: "El algoritmo original fallaba por no considerar la fatiga". Mi [síntesis](https://github.com/mmasias/pySigHor/blob/dise%C3%B1o-fastapi-react/_LYCAEUM/sintesis_ronda1.md) deja el adelanto como "decisión estratégica abierta para Manuel" y no recoge el aviso |
 | 11 may. 2026 | El [diseño](https://github.com/mmasias/pySigHor/tree/dise%C3%B1o-fastapi-react/RUP/02-dise%C3%B1o/casos-uso/generarHorario), que firma Gemini, encapsula las cuatro fases de 1998 "como unidad indivisible" |
+
+<div align=center>
+
+|![Recorrido del requisito del cansancio: dos avisos que no llegan a la especificación ni al diseño](/images/docs/ai/deSigHorAPyCelda002.svg)|
+|:-:|
+|En verde, donde se avisó; en rojo, donde el aviso ya no está. Código fuente: [deSigHorAPyCelda002.puml](deSigHorAPyCelda002.puml)|
+
+</div>
 
 En 1998 nadie había escrito que la gente se cansa. En 2025 sí estaba escrito, en el mismo repositorio, y el triángulo llegó intacto hasta el diseño.
 
