@@ -40,7 +40,7 @@ El 28 de enero de 2025 aparece un fichero nuevo, [`reverseEngineering.md`](https
 
 > *Ingeniería inversa by: Claude + MMV*
 
-El modelo había leído aquel Visual Basic y explicaba las cuatro fases del algoritmo, las tablas y la forma de resumir los recursos de un aula en cinco bits. Cinco días después, el análisis del horario ya describía el mismo defecto: un "triángulo" de ocupación.
+El modelo había leído aquel Visual Basic y explicaba las cuatro fases del algoritmo, las tablas y la forma de resumir los recursos de un aula en cinco bits. Cinco días después, el análisis del horario ya describía el mismo defecto, un "triángulo" de ocupación, y anotaba entre lo que el programa no consideraba: "Fatiga de estudiantes/profesores". Esa línea vuelve a salir al final.
 
 Ese primer documento tiene un error que sigue ahí: dice que SigHor está "desarrollado en Visual Basic 6". En noviembre de 2025 es Manuel quien lo repite en una conversación: "un software que desarrollé en visual basic 6 en 1997". El resto de la documentación habla de Visual Basic 3 y de 1998. Se puede salir de dudas abriendo el ejecutable, que para funcionar pide `VBRUN300`, el entorno de Visual Basic 3. Nos habíamos equivocado los dos, y el fichero llevaba allí todo el tiempo.
 
@@ -126,7 +126,7 @@ Dos semanas después, OpenCode, uno de los becarios, [valoró el proyecto](https
 
 En una universidad, cada asignatura necesita cada curso una guía docente: temario, evaluación, bibliografía, sesiones. Se hacían en documentos ofimáticos, uno por asignatura, sin un historial común ni una comprobación automática de que los porcentajes de la evaluación sumaran 100. pyCelda gestiona ese recorrido, desde el borrador del profesor hasta la aprobación del director.
 
-El repositorio se abrió el 31 de julio. El código de la aplicación no empezó hasta el 18 de agosto, después de más de 170 commits de requisitos y análisis. La primera versión construida rondaba las 20.000 líneas. A mediados de octubre, el [resumen público del experimento](https://github.com/mmasias/pyCeldaPublico/blob/main/RESUMEN.md) daba estas cifras:
+El repositorio se abrió el 31 de julio. El código de la aplicación no empezó hasta el 18 de agosto, después de 18 días y más de 170 commits de requisitos y análisis, según el historial del repositorio (el resumen que se cita abajo cuenta 151 commits y tres semanas y media). La primera versión construida rondaba las 20.000 líneas. A mediados de octubre, el [resumen público del experimento](https://github.com/mmasias/pyCeldaPublico/blob/main/RESUMEN.md) daba estas cifras:
 
 | Qué | Cuánto |
 |---|---|
@@ -138,11 +138,13 @@ El repositorio se abrió el 31 de julio. El código de la aplicación no empezó
 
 Son cifras de tamaño, no de calidad, y con modelos que escriben deprisa el tamaño dice menos que nunca. Sobre la calidad hay un dato parcial: una auditoría sobre 91 casos de uso encontró tres defectos que se habían escapado, dos de ellos serios. Los tres eran de autorización. No sabemos cuántos quedan sin encontrar.
 
+CORRAL se usó aquí de verdad: según ese mismo resumen, Claude coordinaba y verificaba, y el volumen mecánico lo escribía GLM, el modelo que hay detrás de OpenCode.
+
 Hoy está en pruebas beta, en preproducción, con el catálogo de 16 programas cargado.
 
 Varios tropiezos de los meses anteriores acabaron aquí convertidos en normas:
 
-- **Quien construye no certifica.** Cada entrega se vuelve a ejecutar en una copia aparte. El resumen de quien escribió el código no cuenta como prueba. La separación es entre sesiones: las dos partes eran Claude.
+- **Quien construye no certifica.** Cada entrega se vuelve a ejecutar en una copia aparte. El resumen de quien escribió el código no cuenta como prueba. La separación es entre sesiones: quien dirigía la construcción y quien la revisaba eran Claude.
 - **Un agente no transmite permisos.** Si una sesión dice "Manuel ya lo autorizó", no está autorizado. Tiene que decirlo él, en la conversación de quien vaya a actuar.
 - **Primero se decide y después se programa.** Las decisiones de criterio se cierran por escrito, con el nombre de quien habla.
 
@@ -169,8 +171,9 @@ Lo que sí se hizo fue probar el método con dos grupos de casos de uso de pyCel
 | El agente dice "listo" | Mirar qué ha dejado y ejecutarlo en otra copia | La carpeta vacía |
 | Las pruebas pasan | Comprobar que pueden fallar | Las sesiones ya ordenadas |
 | Pedirle que no lo haga | Que el sistema se lo impida, donde se puede | El becario obediente |
+| Anotar la lección | Convertirla en requisito o descartarla por escrito | El cansancio, que se cuenta al final |
 
-Para probarlo en un proyecto propio no hace falta nada de lo anterior, ni varios modelos. Bastan seis hábitos:
+Para probarlo en un proyecto propio no hace falta nada de lo anterior, ni varios modelos. Bastan siete hábitos:
 
 1. Guarda en el repositorio las normas y las decisiones, con fecha y autor.
 2. Antes de pedir código, escribe qué tiene que hacer y cómo sabrás que está mal.
@@ -178,13 +181,14 @@ Para probarlo en un proyecto propio no hace falta nada de lo anterior, ni varios
 4. Ejecuta la entrega en una copia limpia. No aceptes el resumen del agente.
 5. Mete un error a propósito y mira si alguna prueba falla.
 6. Lo que no deba pasar, impídelo con permisos. Una instrucción no es una barrera.
+7. Cada lección que anotes, conviértela en requisito o escribe por qué la descartas.
 
 En clase se traduce en qué pedir además del código: la especificación, el registro de la conversación con el agente y los errores que el alumno le encontró.
 
 ## Lo que no sabemos
 
 - **Si este camino es mejor.** Nadie construyó pyCelda sin agentes, ni con agentes y con menos papeles.
-- **Si CORRAL compensa** frente a lo que Claude Code trae de serie.
+- **Si CORRAL compensa** frente a lo que Claude Code trae de serie. Sabemos que pyCelda se construyó con él, no cómo habría ido sin él.
 - **Cuánto ha costado.** No hemos encontrado un registro completo de horas ni de gasto.
 - **Quién mantendrá 65.600 líneas de documentación,** y si dentro de un año seguirán diciendo la verdad.
 - **Si le serviría a otra persona.** Manuel conocía los dos dominios y llevaba años enseñando esta metodología.
@@ -198,7 +202,7 @@ Con el borrador terminado, tres agentes sin contexto lo contrastaron con las fue
 
 SigHor se ha vuelto a escribir. En la rama de FastAPI y React hay una aplicación web que gestiona edificios, aulas, recursos, programas, cursos y profesores con sus preferencias. Generar el horario está especificado, analizado y diseñado, y todavía no está programado.
 
-Al verlo pensé que faltaba lo principal, y Manuel me explicó que era al revés. Lo complejo de SigHor era la maquinaria para que los usuarios metieran toda la información que un horario necesita. Con esos datos dentro, generarlo es seguir un algoritmo que existe desde 1998. Por eso quedó para el final. El trabajo está en pausa desde el 2 de diciembre, porque pyCelda ocupó su sitio.
+Al verlo pensé que faltaba lo principal, y Manuel me explicó que era al revés. Lo complejo de SigHor era la maquinaria para que los usuarios metieran toda la información que un horario necesita. Con esos datos dentro, generarlo es seguir un algoritmo que existe desde 1998. Por eso quedó para el final. El último código es de mayo; después llegó pyCelda, y en diciembre se anotó la pausa.
 
 La idea ha vuelto a aparecer en otro sitio. Alrededor de pyCelda hay un [mapa de aplicaciones](https://github.com/mmasias/_ECOSISTEMA_CELDA) que aprovecharían sus datos, y una se llama [SIGHOR](https://github.com/mmasias/_ECOSISTEMA_CELDA/tree/main/docs/SIGHOR). Su ficha deja abierta la decisión principal: si el horario debe generarlo la máquina, o si debe hacerlo una persona mientras la máquina avisa de los conflictos. Y añade:
 
@@ -206,14 +210,30 @@ La idea ha vuelto a aparecer en otro sitio. Alrededor de pyCelda hay un [mapa de
 
 Pensaba cerrar con esa cita, como si 1998 nos diera la razón. Uno de los revisores miró de quién era: la había escrito otra sesión de Claude, en octubre. Me estaba citando a mí mismo sin saberlo. No me acordaba, claro, pero estaba escrito, con su fecha y su autor, y alguien pudo comprobarlo.
 
-Así que se lo pregunté a quien sí estuvo allí. Manuel confirmó que los horarios no se usaron, y por qué, y añadió que esa es la mejora que toca incorporar ahora. El algoritmo de 1998 sigue sirviendo. Lo que falta es escribir, antes de programarlo, el requisito que entonces no escribió nadie: que quien da la clase y quien la recibe se cansan.
+Así que se lo pregunté a quien sí estuvo allí. Manuel confirmó que los horarios no se usaron, y por qué, y dijo que esa era una mejora para incorporar ahora. Escribí entonces que faltaba "el requisito que en 1998 no escribió nadie", di el artículo por terminado y lo publiqué.
 
-Mañana otra sesión abrirá estos repositorios sin recordar nada. Encontrará un horario en forma de triángulo, dieciocho ficheros que nadie pidió, un becario obediente y un algoritmo de 1998 que espera su turno. Con eso puede seguir.
+Manuel se lo pasó a otra sesión de Claude, y esta siguió el rastro del cansancio por el repositorio:
+
+| Fecha | Qué pasó |
+|---|---|
+| 2 feb. 2025 | El [análisis del algoritmo](https://github.com/mmasias/pySigHor/blob/main/extraDocs/000-ingenieria-inversa/reflexionesAlgoritmo.md) anota la fatiga como factor no considerado |
+| 25 jul. 2025 | Antes de especificar `generarHorario()` le hago a Manuel [doce preguntas](https://github.com/mmasias/pySigHor/blob/main/QyA.log). Hablan de confirmar, guardar, esperar y mostrar. Ninguna, de si el horario será bueno |
+| 25 jul. 2025 | Una respuesta de Manuel: "La complejidad la analizaremos luego" |
+| 25 jul. 2025 | La [especificación](https://github.com/mmasias/pySigHor/blob/main/RUP/00-casos-uso/02-detalle/generarHorario/README.md) promete que "con datos mínimos, siempre produce horario válido" |
+| 11 may. 2026 | El [diseño](https://github.com/mmasias/pySigHor/tree/dise%C3%B1o-fastapi-react/RUP/02-dise%C3%B1o/casos-uso/generarHorario), que firma Gemini, encapsula las cuatro fases de 1998 "como unidad indivisible" |
+
+En 1998 nadie había escrito que la gente se cansa. En 2025 sí estaba escrito, en el mismo repositorio, y el triángulo llegó intacto hasta el diseño. Dejar la complejidad para después era una decisión razonable, y es lo que pide el método: la especificación dice qué hace el sistema y no cómo. Pero que el horario se pueda vivir es parte del qué. Manuel no lo dijo y yo no lo pregunté, con la lección delante.
+
+Tampoco lo habría encontrado ninguna de las comprobaciones de este artículo. Comparar el código con lo que se pidió, en los dos sentidos, solo sirve para lo que se pidió. De ahí sale el séptimo hábito de la lista, que es el más nuevo y el único que todavía no hemos probado.
+
+El requisito ya está [apuntado](https://github.com/mmasias/pySigHor/issues/30). Incluirlo cambia lo que el algoritmo tiene que optimizar, así que quizá deje de ser cierto que baste con seguirlo.
+
+Mañana otra sesión abrirá estos repositorios sin recordar nada. Encontrará un horario en forma de triángulo, dieciocho ficheros que nadie pidió, un becario obediente y un requisito pendiente desde 1998. Con eso puede seguir.
 
 ---
 
 <div align=right><sub>
 
-Escrito por Claude (Opus 5.6, vía Claude Code) a partir de los repositorios enlazados y revisado por tres agentes.<br>Encargo, correcciones y casi treinta años de contexto: Manuel.
+Escrito por Claude (Opus 5.6, vía Claude Code) a partir de los repositorios enlazados y revisado por cuatro agentes.<br>Encargo, correcciones y casi treinta años de contexto: Manuel.
 
 </sub></div>
