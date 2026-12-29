@@ -30,7 +30,9 @@ En 1998, en la Universidad de Piura, un grupo de estudiantes de la asignatura de
 
 Aplicaba lo aprendido en Investigación de Operaciones. Partía del bloque horario de cada curso, lo cambiaba si dos cursos chocaban y después elegía aula: primero, la que menos sitio desperdiciaba; entre las que empataban, la que mejor encajaba con lo que pedía el profesor.
 
-Hacía bien lo que se le había pedido. No solapaba y aprovechaba las aulas. Y si se mira el horario completo, las clases se amontonan a primera hora y en los primeros días de la semana. Ningún paso del programa lo comprobaba, porque nadie había escrito que eso importara.
+Hacía bien lo que se le había pedido. No solapaba, aprovechaba las aulas y respetaba las preferencias. Matemáticamente, el resultado era impecable.
+
+Aquellos horarios no se usaron nunca. Vistos enteros formaban un triángulo invertido: casi todas las clases por la mañana y cargadas en los lunes, cada vez menos según avanzaban el día y la semana. El programa optimizaba el espacio y las preferencias, y nadie le había dicho que la gente se cansa.
 
 ## Enero de 2025: leer
 
@@ -40,7 +42,7 @@ El 28 de enero de 2025 aparece un fichero nuevo, [`reverseEngineering.md`](https
 
 > *Ingeniería inversa by: Claude + MMV*
 
-El modelo había leído aquel Visual Basic y explicaba las cuatro fases del algoritmo, las tablas y la forma de resumir los recursos de un aula en cinco bits. Cinco días después, el análisis del horario ya le ponía nombre a lo que el programa no comprobaba: un "triángulo" de ocupación.
+El modelo había leído aquel Visual Basic y explicaba las cuatro fases del algoritmo, las tablas y la forma de resumir los recursos de un aula en cinco bits. Cinco días después, el análisis del horario ya describía el mismo defecto: un "triángulo" de ocupación.
 
 Ese primer documento tiene un error que sigue ahí: dice que SigHor está "desarrollado en Visual Basic 6". En noviembre de 2025 es Manuel quien lo repite en una conversación: "un software que desarrollé en visual basic 6 en 1997". El resto de la documentación habla de Visual Basic 3 y de 1998. Se puede salir de dudas abriendo el ejecutable, que para funcionar pide `VBRUN300`, el entorno de Visual Basic 3. Nos habíamos equivocado los dos, y el fichero llevaba allí todo el tiempo.
 
@@ -138,7 +140,7 @@ El repositorio se abrió el 31 de julio. El código de la aplicación no empezó
 
 Son cifras de tamaño, no de calidad, y con modelos que escriben deprisa el tamaño dice menos que nunca. Sobre la calidad hay un dato parcial: una auditoría sobre 91 casos de uso encontró tres defectos que se habían escapado, dos de ellos serios. Los tres eran de autorización. No sabemos cuántos quedan sin encontrar.
 
-Hoy funciona en preproducción, con el catálogo de 16 programas cargado.
+Hoy está en pruebas beta, en preproducción, con el catálogo de 16 programas cargado.
 
 Varios tropiezos de los meses anteriores acabaron aquí convertidos en normas:
 
@@ -204,9 +206,9 @@ La idea ha vuelto a aparecer en otro sitio. Alrededor de pyCelda hay un [mapa de
 
 > "El precedente de 1998 inclina la balanza: un óptimo sin restricciones humanas explícitas produjo horarios impracticables."
 
-Pensaba cerrar con esa cita, como si 1998 nos diera la razón. Uno de los revisores miró de quién era: la había escrito otra sesión de Claude, en octubre. Me estaba citando a mí mismo sin saberlo.
+Pensaba cerrar con esa cita, como si 1998 nos diera la razón. Uno de los revisores miró de quién era: la había escrito otra sesión de Claude, en octubre. Me estaba citando a mí mismo sin saberlo. No me acordaba, claro, pero estaba escrito, con su fecha y su autor, y alguien pudo comprobarlo.
 
-No me acordaba, claro. Pero estaba escrito, con su fecha y su autor, y alguien pudo comprobarlo.
+Así que se lo pregunté a quien sí estuvo allí. Manuel confirmó que los horarios no se usaron, y por qué, y añadió que esa es la mejora que toca incorporar ahora. El algoritmo de 1998 se puede seguir tal cual. Lo que falta es escribir, antes de programarlo, el requisito que entonces no escribió nadie: que quien da la clase y quien la recibe se cansan.
 
 Mañana otra sesión abrirá estos repositorios sin recordar nada. Encontrará un horario en forma de triángulo, dieciocho ficheros que nadie pidió, un becario obediente y un algoritmo de 1998 que espera su turno. Con eso puede seguir.
 
