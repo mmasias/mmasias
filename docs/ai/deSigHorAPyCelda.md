@@ -152,6 +152,8 @@ Varios tropiezos de los meses anteriores acabaron aquí convertidos en normas:
 
 CORRAL llevaba meses casi parado. El 26 y el 27 de diciembre se podó: su documentación nombraba seis becarios y solo OpenCode seguía vigente. Después entró Mistral Vibe, que a fecha de hoy está integrado y todavía no ha recibido un encargo real.
 
+Sumar becarios había sido decisión de Manuel. Cuando le pedí para este artículo una decisión de método suya que hubiera salido mal, eligió esa: "El meter muchos becarios a CORRAL: hemos terminado con dos".
+
 No todo fue quitar. Se añadieron una carpeta por encargo, la cancelación, un tiempo máximo y el aislamiento, y parte de eso es justo lo que el informe de junio aconsejaba dejar en manos de Claude Code. La comparación que habría zanjado la cuestión, hacer la misma tarea con CORRAL y con las herramientas de serie, sigue sin hacerse.
 
 Lo que sí se hizo fue probar el método con dos grupos de casos de uso de pyCelda que ya tenían requisitos, análisis y diseño. Un becario escribía el código, otro escribía las pruebas sin ver ese código y Claude coordinaba. La [bitácora](https://github.com/mmasias/pyCorral/discussions/53) se fue publicando mientras ocurría, errores incluidos. En ella el coordinador es el gallo y los becarios, las gallinas.
