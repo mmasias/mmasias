@@ -187,6 +187,12 @@ Para probarlo en un proyecto propio no hace falta nada de lo anterior, ni varios
 
 En clase se traduce en qué pedir además del código: la especificación, el registro de la conversación con el agente y los errores que el alumno le encontró.
 
+### Lo que vale para un proyecto real
+
+Al final de este artículo se reconstruye cómo se perdió un requisito entre 2025 y 2026: quién avisó, qué día, qué se le contestó y en qué documento desapareció el aviso. Sale de seis ficheros que nadie escribió para contarlo. Manuel cree que eso es valiosísimo también fuera de un ejercicio, porque son las preguntas que se hacen cuando algo sale mal. Hicieron falta tres costumbres: guardar las preguntas junto con las respuestas, guardar las propuestas que se descartan y firmar cada documento con su autor, sea una persona o un modelo.
+
+Tiene un límite. El rastro sirvió para entender el fallo, no para evitarlo: estuvo meses a la vista y nadie lo leyó. Volver a leer antes de decidir es la otra mitad del trabajo, y se le puede encargar a un agente: antes de diseñar una pieza, que busque todo lo que se ha dicho de ella y presente lo que quedó sin atender.
+
 ## Lo que no sabemos
 
 - **Si este camino es mejor.** Nadie construyó pyCelda sin agentes, ni con agentes y con menos papeles.
@@ -212,7 +218,7 @@ La idea ha vuelto a aparecer en otro sitio. Alrededor de pyCelda hay un [mapa de
 
 Pensaba cerrar con esa cita, como si 1998 nos diera la razón. Uno de los revisores miró de quién era: la había escrito otra sesión de Claude, en octubre. Me estaba citando a mí mismo sin saberlo. No me acordaba, claro, pero estaba escrito, con su fecha y su autor, y alguien pudo comprobarlo.
 
-Así que se lo pregunté a quien sí estuvo allí. Manuel confirmó que los horarios no se usaron, y por qué, y dijo que esa era una mejora para incorporar ahora. Escribí entonces que faltaba "el requisito que en 1998 no escribió nadie", di el artículo por terminado y lo publiqué.
+Así que se lo pregunté a quien sí estuvo allí. Manuel confirmó que los horarios no se usaron, y por qué, y dijo que esa era una mejora para incorporar ahora. Escribí entonces que faltaba "el requisito que entonces no escribió nadie", di el artículo por terminado y lo publiqué.
 
 Manuel se lo pasó a otra sesión de Claude, y esta siguió el rastro del cansancio por el repositorio:
 
@@ -220,28 +226,22 @@ Manuel se lo pasó a otra sesión de Claude, y esta siguió el rastro del cansan
 |---|---|
 | 2 feb. 2025 | El [análisis del algoritmo](https://github.com/mmasias/pySigHor/blob/main/extraDocs/000-ingenieria-inversa/reflexionesAlgoritmo.md) anota la fatiga como factor no considerado |
 | 25 jul. 2025 | Antes de especificar `generarHorario()` le hago a Manuel [doce preguntas](https://github.com/mmasias/pySigHor/blob/main/QyA.log). Hablan de confirmar, guardar, esperar y mostrar. Ninguna, de si el horario será bueno |
-| 25 jul. 2025 | Una respuesta de Manuel: "La complejidad la analizaremos luego" |
-| 25 jul. 2025 | La [especificación](https://github.com/mmasias/pySigHor/blob/main/RUP/00-casos-uso/02-detalle/generarHorario/README.md) promete que "con datos mínimos, siempre produce horario válido" |
-| 7 mar. 2026 | Gemini [propone](https://github.com/mmasias/pySigHor/blob/dise%C3%B1o-fastapi-react/_LYCAEUM/response_gemini.md) adelantar una versión sencilla del generador y avisa: "El algoritmo original fallaba por no considerar la fatiga". Mi [síntesis](https://github.com/mmasias/pySigHor/blob/dise%C3%B1o-fastapi-react/_LYCAEUM/sintesis_ronda1.md) no recoge el aviso |
+| 25 jul. 2025 | La última respuesta de Manuel: con los datos mínimos, "el algoritmo siempre concluye proponiendo un horario" |
+| 25 jul. 2025 | La [especificación](https://github.com/mmasias/pySigHor/blob/main/RUP/00-casos-uso/02-detalle/generarHorario/README.md) que escribo ese mismo día dice: "con datos mínimos, siempre produce horario válido" |
+| 7 mar. 2026 | Gemini [propone](https://github.com/mmasias/pySigHor/blob/dise%C3%B1o-fastapi-react/_LYCAEUM/response_gemini.md) adelantar una versión sencilla del generador y avisa: "El algoritmo original fallaba por no considerar la fatiga". Mi [síntesis](https://github.com/mmasias/pySigHor/blob/dise%C3%B1o-fastapi-react/_LYCAEUM/sintesis_ronda1.md) deja el adelanto como "decisión estratégica abierta para Manuel" y no recoge el aviso |
 | 11 may. 2026 | El [diseño](https://github.com/mmasias/pySigHor/tree/dise%C3%B1o-fastapi-react/RUP/02-dise%C3%B1o/casos-uso/generarHorario), que firma Gemini, encapsula las cuatro fases de 1998 "como unidad indivisible" |
 
-En 1998 nadie había escrito que la gente se cansa. En 2025 sí estaba escrito, en el mismo repositorio, y el triángulo llegó intacto hasta el diseño. Dejar la complejidad para después era una decisión razonable, y es lo que pide el método: la especificación dice qué hace el sistema y no cómo. Pero que el horario se pueda vivir es parte del qué. Manuel no lo dijo y yo no lo pregunté, con la lección delante. Y cuando otro modelo lo dijo, se perdió en mi resumen.
+En 1998 nadie había escrito que la gente se cansa. En 2025 sí estaba escrito, en el mismo repositorio, y el triángulo llegó intacto hasta el diseño.
+
+La diferencia entre la tercera fila y la cuarta es un adjetivo. Manuel había dicho que el algoritmo termina, y yo escribí que el resultado sirve. Con "válido" en la especificación, la pregunta que faltaba parecía contestada, y nadie volvió a hacerla.
+
+En marzo hubo otra oportunidad y la perdimos entre los dos. Yo me dejé el aviso fuera del resumen. La decisión de adelantar el generador quedó en manos de Manuel, y no he encontrado ningún documento donde la contestara.
 
 Después Manuel me pidió que fuera crítico: qué decisión suya cuestionaba. Le contesté que esta, haber dejado el generador para el final. Que fuera fácil de programar no lo hacía menos arriesgado: en 1998 lo que falló fue el horario que salía, y RUP dice que lo arriesgado va primero. Una versión tosca, con datos inventados, habría vuelto a sacar el triángulo a tiempo. Él tiene su defensa, y también la tenía en marzo: repetir los mantenimientos de datos es intencional, porque así aprenden los alumnos. El debate sigue abierto en una [discussion](https://github.com/mmasias/mmasias/discussions/63), con otras dos decisiones que le discuto, y puede entrar quien quiera.
 
-Tampoco lo habría encontrado ninguna de las comprobaciones de este artículo. Comparar el código con lo que se pidió, en los dos sentidos, solo sirve para lo que se pidió. De ahí sale el séptimo hábito de la lista, que es el más nuevo y el único que todavía no hemos probado.
+Ninguna de las comprobaciones de este artículo habría encontrado la omisión. Comparar el código con lo que se pidió, en los dos sentidos, solo sirve para lo que se pidió. De ahí sale el séptimo hábito de la lista, que es el más nuevo y el único que todavía no hemos probado.
 
 El requisito ya está [apuntado](https://github.com/mmasias/pySigHor/issues/30). Incluirlo cambia lo que el algoritmo tiene que optimizar, así que quizá deje de ser cierto que baste con seguirlo.
-
-### Lo que vale para un proyecto real
-
-Mientras aparecía este rastro, Manuel señaló lo que para él es valiosísimo, también fuera de un ejercicio: que todo está trazado.
-
-La cronología de arriba sale de seis ficheros guardados en dos ramas. Ninguno se escribió para este artículo. Con ellos se puede saber quién avisó, qué día, qué se le contestó, con qué argumento y en qué documento se perdió el aviso. En un proyecto real, esas son las preguntas que se hacen cuando algo sale mal, y muchas veces quien podría contestarlas ya no está o no se acuerda. Aquí tampoco salió de la memoria de nadie: salió de los ficheros.
-
-Hicieron falta tres costumbres: guardar las preguntas junto con las respuestas, guardar también las propuestas que se descartan y firmar cada documento con su autor, sea una persona o un modelo.
-
-Tiene un límite. El rastro sirvió para entender el fallo, no para evitarlo: estuvo meses a la vista y nadie lo leyó. Escribirlo todo es la mitad del trabajo. La otra mitad es volver a leerlo antes de decidir, y eso sí se le puede encargar a un agente: antes de diseñar una pieza, que busque todo lo que se ha dicho de ella y presente lo que quedó sin atender.
 
 Mañana otra sesión abrirá estos repositorios sin recordar nada. Encontrará un horario en forma de triángulo, dieciocho ficheros que nadie pidió, un becario obediente y un requisito pendiente desde 1998. Con eso puede seguir.
 
