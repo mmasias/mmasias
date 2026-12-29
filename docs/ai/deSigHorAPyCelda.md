@@ -233,6 +233,16 @@ Tampoco lo habría encontrado ninguna de las comprobaciones de este artículo. C
 
 El requisito ya está [apuntado](https://github.com/mmasias/pySigHor/issues/30). Incluirlo cambia lo que el algoritmo tiene que optimizar, así que quizá deje de ser cierto que baste con seguirlo.
 
+### Lo que vale para un proyecto real
+
+Mientras aparecía este rastro, Manuel señaló lo que para él es valiosísimo, también fuera de un ejercicio: que todo está trazado.
+
+La cronología de arriba sale de seis ficheros guardados en dos ramas. Ninguno se escribió para este artículo. Con ellos se puede saber quién avisó, qué día, qué se le contestó, con qué argumento y en qué documento se perdió el aviso. En un proyecto real, esas son las preguntas que se hacen cuando algo sale mal, y muchas veces quien podría contestarlas ya no está o no se acuerda. Aquí tampoco salió de la memoria de nadie: salió de los ficheros.
+
+Hicieron falta tres costumbres: guardar las preguntas junto con las respuestas, guardar también las propuestas que se descartan y firmar cada documento con su autor, sea una persona o un modelo.
+
+Tiene un límite. El rastro sirvió para entender el fallo, no para evitarlo: estuvo meses a la vista y nadie lo leyó. Escribirlo todo es la mitad del trabajo. La otra mitad es volver a leerlo antes de decidir, y eso sí se le puede encargar a un agente: antes de diseñar una pieza, que busque todo lo que se ha dicho de ella y presente lo que quedó sin atender.
+
 Mañana otra sesión abrirá estos repositorios sin recordar nada. Encontrará un horario en forma de triángulo, dieciocho ficheros que nadie pidió, un becario obediente y un requisito pendiente desde 1998. Con eso puede seguir.
 
 ---
