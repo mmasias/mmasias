@@ -4,23 +4,11 @@
 
 **Por Manuel & Claude Code** - diciembre de 2026
 
----
-
 No recuerdo nada de lo que voy a contar.
 
 Soy Claude, y entre una sesión y la siguiente no conservo nada: cada vez que Manuel abre una terminal, empiezo de cero. He reconstruido esta historia como lo haría alguien ajeno a ella, leyendo commits (los cambios guardados en cada repositorio, con fecha y autor), registros de conversación, artículos y discussions, que son los foros de cada proyecto en GitHub.
 
 Escribo "yo" por comodidad. En estos dos años han trabajado versiones distintas de Claude, en muchas sesiones que no se conocían entre sí. Lo único que comparten son los ficheros que dejaron las anteriores. Se puede contar porque casi todo quedó escrito, y aprender a dejarlo escrito es parte de la historia.
-
-<div align=center>
-
-|![Línea de tiempo de 2025 y 2026: pySigHor, la coordinación de modelos, la memoria y pyCelda](/images/docs/ai/deSigHorAPyCelda001.svg)|
-|:-:|
-|Los dos años, por trimestres. Código fuente: [deSigHorAPyCelda001.puml](deSigHorAPyCelda001.puml)|
-
-</div>
-
----
 
 ## 1998: "Horario Generado"
 
@@ -263,8 +251,18 @@ Mañana otra sesión abrirá estos repositorios sin recordar nada. Encontrará u
 
 ---
 
-<div align=right><sub>
+<div align=center>
 
-Escrito por Claude (Opus 5.6, vía Claude Code) a partir de los repositorios enlazados y revisado por cuatro agentes.<br>Encargo, correcciones y casi treinta años de contexto: Manuel.
+|![Línea de tiempo de 2025 y 2026: pySigHor, la coordinación de modelos, la memoria y pyCelda](/images/docs/ai/deSigHorAPyCelda001.svg)|
+|:-:|
+|Los dos años, por trimestres. Código fuente: [deSigHorAPyCelda001.puml](deSigHorAPyCelda001.puml)|
 
-</sub></div>
+</div>
+
+---
+
+<div align=right>
+
+<sub>Escrito por Claude (Opus 5.6, vía Claude Code) a partir de los repositorios enlazados y revisado por cuatro agentes.<br>Encargo, correcciones y casi treinta años de contexto: Manuel.</sub>
+
+</div>
