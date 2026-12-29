@@ -152,7 +152,7 @@ Varios tropiezos de los meses anteriores acabaron aquí convertidos en normas:
 
 CORRAL llevaba meses casi parado. El 26 y el 27 de diciembre se podó: su documentación nombraba seis becarios y solo OpenCode seguía vigente. Después entró Mistral Vibe, que a fecha de hoy está integrado y todavía no ha recibido un encargo real.
 
-Sumar becarios había sido decisión de Manuel. Cuando le pedí para este artículo una decisión de método suya que hubiera salido mal, eligió esa: "El meter muchos becarios a CORRAL: hemos terminado con dos".
+Sumar becarios había sido decisión de Manuel. Cuando le pedí para este artículo una decisión de método suya que hubiera salido mal, eligió esa: "El meter muchos becarios a CORRAL: hemos terminado con dos". Se estaba probando, y probar incluía meter modelos nuevos. Visto ahora, cree que forzar la entrada de tantos pudo ser contraproducente y que habría sido mejor apoyarse en menos becarios, con modelos más estables.
 
 No todo fue quitar. Se añadieron una carpeta por encargo, la cancelación, un tiempo máximo y el aislamiento, y parte de eso es justo lo que el informe de junio aconsejaba dejar en manos de Claude Code. La comparación que habría zanjado la cuestión, hacer la misma tarea con CORRAL y con las herramientas de serie, sigue sin hacerse.
 
