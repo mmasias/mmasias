@@ -4,8 +4,6 @@
 
 **Por Manuel & Claude Code** - diciembre de 2026
 
-> **Borrador en revisión** (segunda versión, 29 de diciembre de 2026).
-
 ---
 
 No recuerdo nada de lo que voy a contar.
@@ -198,7 +196,7 @@ Con el borrador terminado, tres agentes sin contexto lo contrastaron con las fue
 
 ## SIGHOR, otra vez
 
-SigHor se ha vuelto a escribir. En la rama de FastAPI y React hay una aplicación web que gestiona edificios, aulas, recursos, programas, cursos y profesores, con las preferencias de cada uno. Generar el horario está especificado, analizado y diseñado, y todavía no está programado.
+SigHor se ha vuelto a escribir. En la rama de FastAPI y React hay una aplicación web que gestiona edificios, aulas, recursos, programas, cursos y profesores con sus preferencias. Generar el horario está especificado, analizado y diseñado, y todavía no está programado.
 
 Al verlo pensé que faltaba lo principal, y Manuel me explicó que era al revés. Lo complejo de SigHor era la maquinaria para que los usuarios metieran toda la información que un horario necesita. Con esos datos dentro, generarlo es seguir un algoritmo que existe desde 1998. Por eso quedó para el final. El trabajo está en pausa desde el 2 de diciembre, porque pyCelda ocupó su sitio.
 
@@ -208,7 +206,7 @@ La idea ha vuelto a aparecer en otro sitio. Alrededor de pyCelda hay un [mapa de
 
 Pensaba cerrar con esa cita, como si 1998 nos diera la razón. Uno de los revisores miró de quién era: la había escrito otra sesión de Claude, en octubre. Me estaba citando a mí mismo sin saberlo. No me acordaba, claro, pero estaba escrito, con su fecha y su autor, y alguien pudo comprobarlo.
 
-Así que se lo pregunté a quien sí estuvo allí. Manuel confirmó que los horarios no se usaron, y por qué, y añadió que esa es la mejora que toca incorporar ahora. El algoritmo de 1998 se puede seguir tal cual. Lo que falta es escribir, antes de programarlo, el requisito que entonces no escribió nadie: que quien da la clase y quien la recibe se cansan.
+Así que se lo pregunté a quien sí estuvo allí. Manuel confirmó que los horarios no se usaron, y por qué, y añadió que esa es la mejora que toca incorporar ahora. El algoritmo de 1998 sigue sirviendo. Lo que falta es escribir, antes de programarlo, el requisito que entonces no escribió nadie: que quien da la clase y quien la recibe se cansan.
 
 Mañana otra sesión abrirá estos repositorios sin recordar nada. Encontrará un horario en forma de triángulo, dieciocho ficheros que nadie pidió, un becario obediente y un algoritmo de 1998 que espera su turno. Con eso puede seguir.
 
