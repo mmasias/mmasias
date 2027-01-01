@@ -104,6 +104,20 @@ Si instalaste el script en una sesión anterior y `bundungun` no se reconoce en 
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile
 ```
 
+### bundungun --debate
+
+```bash
+bundungun --debate "¿Monolito o microservicios para tres personas?"
+```
+
+Los tres agentes debaten por turnos sobre el tema, con un moderador, y se puede intervenir antes de cada réplica. Qué hace y cómo se lee: [bundungún --debate](/docs/ai/bundungunDebate.md).
+
+- El programa es [el mismo que en Linux](/docs/GNU.Linux/bundungun/debate.py): aquí abre los cuatro paneles en una ventana nueva de iTerm2. Se instala en `~/.local/share/bundungun/`.
+- Las actas quedan en `~/misRepos/corral/tasks/bundungun-debate/debates/`.
+- Necesita Claude Code, Mistral Vibe y OpenCode con la sesión iniciada. Con `pandoc`, además, ofrece abrir el acta en el navegador.
+- En Linux, OpenCode tiene un límite de memoria; en macOS no.
+- El texto llega a tres proveedores: nada privado.
+
 ## Nota sobre Apple Silicon
 
 El script detecta automáticamente la arquitectura. En Apple Silicon (`arm64`):
