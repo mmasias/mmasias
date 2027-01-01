@@ -20,15 +20,17 @@ Además, poner a dos agentes a opinar no basta para que discutan. En la primera 
 
 <div align=center>
 
-|![Cuatro paneles: moderador y humano, Vibe, Claude y OpenCode](/images/docs/ai/bundungunDebate.png)
+|![Cuatro paneles: moderador y humano, Vibe, Claude y OpenCode](/images/docs/ai/bundungunDebateEjemplo4.png)
 |-
-|«¿Beatles o Rolling Stones?», tras la primera réplica
+|«Spiderman, Superman o El Chapulín Colorado?», tras la primera réplica
 
 </div>
 
-En la captura, el moderador ha repartido tres papeles: *el oído compositor* (Vibe), *el cuerpo en escena* (OpenCode) y *la fábrica del duelo* (Claude), que cuestiona la rivalidad misma. El humano interviene para pedir que se mojen. Los dos primeros eligen grupo; el tercero contesta «me mojo, pero no donde me pides» y el moderador, en la pregunta siguiente, no le deja escapar: «repetirle que es víctima de la campaña no es mojarse, es cambiar de pregunta».
+En la captura, cada agente defiende a un héroe con un criterio distinto: *el valor desnudo* (Vibe), *el coste personal* (OpenCode) y *el poder contenido* (Claude). El humano ha puesto un caso, un niño en un edificio en llamas y una sola llamada, y los tres han tenido que resolverlo. Arriba a la izquierda, el moderador ya ha convertido sus respuestas en las preguntas de la ronda siguiente.
 
-De LYCAEUM conserva las ideas que funcionaban: papeles asignados, primera lectura a ciegas, moderador que provoca y la regla de buscar **tensión, no complementariedad**. Dos papeles defienden respuestas opuestas y el tercero cuestiona lo que los otros dos dan por supuesto.
+**[Este debate, paso a paso](bundungunDebateEjemplo.md)**, con sus capturas, sus textos y el acta completa.
+
+De LYCAEUM conserva las ideas que funcionaban: papeles asignados, primera lectura a ciegas, moderador que provoca y la regla de buscar **tensión, no complementariedad**. Si el tema enumera tres opciones, cada papel defiende una. Si enumera dos, o es una pregunta de sí o no, dos papeles defienden respuestas opuestas y el tercero cuestiona lo que ambos dan por supuesto. Qué agente lleva cada papel se decide por sorteo.
 
 ## ¿Para qué?
 
@@ -55,7 +57,9 @@ Sirve para preguntas con más de una respuesta defendible: decisiones de diseño
 
 ### Cómo se lee
 
-Cada panel, de arriba abajo, es la historia de un agente: su papel, su lectura a ciegas, lo que le preguntan y su réplica. «Le preguntan» es siempre el moderador.
+Cada panel, de arriba abajo, es la historia de un agente: su papel, su lectura a ciegas y sus réplicas. Cada réplica reúne la pregunta que le hacen, lo que haya dicho el humano y su respuesta. «Le preguntan» es siempre el moderador. El título de cada panel es el papel, de modo que se localiza enseguida a quién se refiere otro cuando lo nombra.
+
+Las preguntas aparecen primero en el panel del moderador. Ahí las lee el humano antes de decidir si interviene.
 
 Para seguir el debate se lee **en horizontal**: la misma ronda en los tres paneles antes de pasar a la siguiente.
 
