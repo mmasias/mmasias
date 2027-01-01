@@ -98,6 +98,25 @@ bundungun
 
 El script se asegura de que `~/.local/bin` esté en tu PATH automáticamente.
 
+#### bundungun --debate
+
+```bash
+bundungun --debate "¿Monolito o microservicios para tres personas?"
+```
+
+Los tres agentes debaten por turnos sobre el tema, con un moderador, y se puede intervenir antes de cada réplica. Qué hace y cómo se lee: [bundungún --debate](/docs/ai/bundungunDebate.md).
+
+- El programa es [`bundungun/debate.py`](bundungun/debate.py) y se instala en `~/.local/share/bundungun/`.
+- Las actas quedan en `~/misRepos/corral/tasks/bundungun-debate/debates/`.
+- Necesita Claude Code, Mistral Vibe y OpenCode con la sesión iniciada. Con `pandoc`, además, ofrece abrir el acta en el navegador.
+- El texto llega a tres proveedores: nada privado.
+
+Para actualizar solo Terminator, `bundungun` y `corral`, sin menú ni preguntas (guarda copia de la configuración de Terminator):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mmasias/mmasias/main/docs/GNU.Linux/setup-linux.sh | bash -s -- --lanzadores
+```
+
 ### Lanzador corral
 
 El script crea además un lanzador `corral` en `~/.local/bin/` pensado para el modo de trabajo real con CORRAL: Claude Code orquesta a los becarios vía MCP (`opencode_run_async`, etc.) en vez de que cada uno se maneje en su propia terminal. El layout tiene:
