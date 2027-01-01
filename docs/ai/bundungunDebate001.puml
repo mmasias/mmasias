@@ -34,6 +34,15 @@ A --> M
 B --> M
 C --> M : tres réplicas
 
+== Última ronda (solo si el humano escribe algo) ==
+H -> M : una última pregunta
+M -> A
+M -> B
+M -> C : lo dicho por los tres + esa pregunta
+A --> M
+B --> M
+C --> M : tres respuestas
+
 == Cierre ==
 M -> H : qué cedió cada uno, qué quedó sin contestar,\nqué supuesto compartieron y qué toca decidir
 @enduml

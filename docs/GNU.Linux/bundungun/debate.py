@@ -47,7 +47,7 @@ def pintar(texto):
     salida = "\n".join(lineas)
     salida = re.sub(r"\*\*(.+?)\*\*", rf"{NEGRITA}\1{FIN}", salida, flags=re.S)
     salida = re.sub(r"(?<![\w*])\*([^\s*](?:[^*\n]|\n(?!\n))*?)\*(?![\w*])", rf"{CURSIVA}\1{FIN}", salida)
-    return re.sub(r"`([^`\n]+)`", rf"{CODIGO}\1{FIN}", salida)
+    return re.sub(r"`((?:[^`\n]|\n(?!\n))+)`", rf"{CODIGO}\1{FIN}", salida)
 
 
 def entorno():
@@ -229,9 +229,9 @@ TEMA
 {self.tema}
 """
 
-    def ronda(self, titulo, encargo, preguntas=None):
+    def ronda(self, titulo, encargo, preguntas=None, contesta=False):
         respuestas = {}
-        entrada = "**Responde:** " if preguntas else f"---\n# {titulo}\n\n"
+        entrada = "**Responde:** " if preguntas or contesta else f"---\n# {titulo}\n\n"
 
         def turno(agente):
             self.estado(agente, f"pensando {time.time()}")
@@ -277,6 +277,19 @@ Campos: tension (el choque principal, en una frase) y, para cada crítico, una p
         preguntas = "\n\n".join(f"**A {self.marcos[a]['nombre']}:** {tension[a]}" for a in AGENTES)
         print("\n" + pintar(f"---\n{texto}\n\n{preguntas}") + "\n")
         return tension
+
+    def ultima_ronda(self, dicho, palabra):
+        self.anotar("Manuel", palabra)
+        for agente in AGENTES:
+            self.panel(agente, f"---\n# Última ronda\n\n**Manuel dice:** {palabra}")
+        return self.ronda("Última ronda", lambda a: f"""Esto se ha dicho en la mesa (tú eres {self.papel(a)}):
+
+{dicho}
+
+LA PERSONA QUE DECIDE PIDE UNA ÚLTIMA RESPUESTA ANTES DEL CIERRE:
+{palabra}
+
+Contéstale desde tu marco, con un caso concreto, con franqueza y sin darle la razón por cortesía. Di si eso refuerza o debilita lo que has defendido. Máximo 150 palabras.""", contesta=True)
 
     def cerrar(self, replicas, palabra):
         intervencion = f"\nLa persona que decide dijo: {palabra}\n" if palabra else ""
@@ -324,10 +337,10 @@ TU PREGUNTA: {tension[a]}
 {interviene}
 Contesta primero a tu pregunta, sin esquivarla. Después ataca el argumento más fuerte de otro, no el más débil, con un caso concreto en el que falle. No ataques lo que ya hayan reconocido ni repitas lo que ya dijiste. Si algo te obliga a ceder, di exactamente qué. Máximo 180 palabras.""", tension)
         else:
-            ultima = preguntar("Última palabra antes del cierre, o Intro")
+            ultima = preguntar("Escribe algo y los tres lo contestan antes del cierre, o Intro para cerrar")
             if ultima:
-                self.anotar("Manuel", ultima)
                 palabra = ultima
+                dicho = self.ultima_ronda(dicho, palabra)
         self.cerrar(dicho, palabra)
 
 
