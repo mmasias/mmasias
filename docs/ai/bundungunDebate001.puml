@@ -1,0 +1,39 @@
+@startuml
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign center
+skinparam backgroundColor white
+
+actor "Humano" as H
+participant "Moderador\n(no opina del tema)" as M
+participant "Agente A\n(papel 1)" as A
+participant "Agente B\n(papel 2)" as B
+participant "Agente C\n(papel 3)" as C
+
+== Papeles ==
+H -> M : tema, sin decir su postura
+M -> H : tres papeles en tensión
+H -> M : los acepta o pide cambios
+
+== A ciegas ==
+M -> A
+M -> B
+M -> C : tema + su papel
+note over A, C : Escriben a la vez.\nNadie ha leído a nadie.
+A --> M
+B --> M
+C --> M : tres lecturas
+
+== Réplica (dos veces) ==
+M -> H : dónde chocan y qué pregunta\na cada uno («Le preguntan»)
+H -> M : interviene, sigue o cierra
+M -> A
+M -> B
+M -> C : lo dicho por los tres + el choque +\nsu pregunta + lo que diga el humano
+note over A, C : Cada uno contesta a su pregunta\ny ataca el argumento más fuerte de otro.
+A --> M
+B --> M
+C --> M : tres réplicas
+
+== Cierre ==
+M -> H : qué cedió cada uno, qué quedó sin contestar,\nqué supuesto compartieron y qué toca decidir
+@enduml
