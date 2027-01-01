@@ -252,3 +252,5 @@ cd lycaeum
 ---
 
 *Proyecto derivado de [bundungún](https://github.com/mmasias), un lanzador de workspace multi-LLM.*
+
+Continuación: [bundungún --debate](bundungunDebate.md), con turnos del humano y sin `tmux`.
