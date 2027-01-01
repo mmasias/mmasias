@@ -28,7 +28,7 @@ Además, poner a dos agentes a opinar no basta para que discutan. En la primera 
 
 En la captura, cada agente defiende a un héroe con un criterio distinto: *el valor desnudo* (Vibe), *el coste personal* (OpenCode) y *el poder contenido* (Claude). El humano ha puesto un caso, un niño en un edificio en llamas y una sola llamada, y los tres han tenido que resolverlo. Arriba a la izquierda, el moderador ya ha convertido sus respuestas en las preguntas de la ronda siguiente.
 
-**[Este debate, paso a paso](bundungunDebateEjemplo.md)**, con sus capturas, sus textos y el acta completa.
+**[Este debate, paso a paso](bundungunDebateEjemplo.md)**, con sus capturas, sus textos y el acta completa. Con un tema de programación: **[break y continue, a debate](bundungunDebateBreak.md)**.
 
 De LYCAEUM conserva las ideas que funcionaban: papeles asignados, primera lectura a ciegas, moderador que provoca y la regla de buscar **tensión, no complementariedad**. Si el tema enumera tres opciones, cada papel defiende una. Si enumera dos, o es una pregunta de sí o no, dos papeles defienden respuestas opuestas y el tercero cuestiona lo que ambos dan por supuesto. Qué agente lleva cada papel se decide por sorteo.
 
@@ -105,3 +105,4 @@ Ningún agente escribe en la ventana de otro. Un programa llama a cada uno sin i
 
 - Dar a los agentes una carpeta para leer, de modo que discutan sobre código real.
 - Comparar si dos réplicas bastan o si la segunda ya repite.
+- Repetir con más temas la [comparación con un solo agente](bundungunDebateBreak.md#hacía-falta-un-debate): en la primera, las posturas fueron las mismas.
