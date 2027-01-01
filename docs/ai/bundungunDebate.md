@@ -61,6 +61,12 @@ Para seguir el debate se lee **en horizontal**: la misma ronda en los tres panel
 
 Los tres escriben a la vez, no por orden. En la primera réplica contestan a lo dicho a ciegas; lo que se digan en esa réplica se contesta en la segunda. Nadie tiene la ventaja de hablar el último. A cambio, se parece más a un intercambio de cartas que a una conversación.
 
+### Qué queda escrito
+
+Cada debate deja un **acta** en Markdown: el tema, los papeles, lo que dice cada agente, las preguntas del moderador, las intervenciones del humano y el cierre. Se escribe sobre la marcha, así que un debate interrumpido conserva lo dicho hasta ese momento. Al terminar, el programa ofrece abrirla como página en el navegador.
+
+El acta conserva lo que los paneles no dejan ver de un vistazo: el orden de las rondas. También permite volver meses después a una decisión y encontrar qué argumentos se descartaron y por qué.
+
 ### Cómo se transporta
 
 Ningún agente escribe en la ventana de otro. Un programa llama a cada uno sin interfaz, espera su respuesta y la reparte en la ronda siguiente. Cada agente reanuda su propia conversación, de modo que recuerda lo que ya dijo. Los paneles solo muestran lo que el programa va guardando.
