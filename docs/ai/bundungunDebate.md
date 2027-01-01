@@ -48,6 +48,12 @@ Sirve para preguntas con más de una respuesta defendible: decisiones de diseño
 
 ## ¿Cómo?
 
+```bash
+bundungun --debate "¿Monolito o microservicios para tres personas?"
+```
+
+Solo en Linux, de momento. [Instalación](/docs/GNU.Linux/README.md#bundungun---debate) y [código](/docs/GNU.Linux/bundungun/debate.py).
+
 <div align=center>
 
 |![](/images/docs/ai/bundungunDebate001.svg)

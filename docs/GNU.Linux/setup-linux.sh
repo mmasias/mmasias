@@ -19,6 +19,9 @@ NERD_FONTS_VERSION="v3.1.1"
 # Repositorio privado con el contexto de los agentes de IA
 CONTEXT_REPO="mmasias/myClaudeContext"
 
+# Programas que acompañan a este script, por si se ejecuta sin el repositorio clonado
+SCRIPT_URL="https://raw.githubusercontent.com/mmasias/mmasias/main/docs/GNU.Linux"
+
 # Preferencias de escritorio
 KDE_DESKTOPS=8
 KONSOLE_FONT="JetBrainsMono NFM,16,-1,5,600,0,0,0,0,0,0,0,0,0,0,1,Regular,0,0"
@@ -806,14 +809,19 @@ configure_terminator_layout() {
 
     cat > "$config_file" <<'EOF'
 [global_config]
+  inactive_color_offset = 1.0
 [keybindings]
 [profiles]
   [[default]]
     font = JetBrainsMono Nerd Font Mono SemiBold 13
     use_system_font = False
+    foreground_color = "#f0f0f0"
+    bold_is_bright = True
   [[corral-log]]
     font = JetBrainsMono Nerd Font Mono SemiBold 9
     use_system_font = False
+    foreground_color = "#f0f0f0"
+    bold_is_bright = True
 [layouts]
   [[default]]
     [[[window0]]]
@@ -954,6 +962,30 @@ exit 0
 EOF
 }
 
+# Programa de bundungun --debate: los tres agentes discuten por turnos y el humano interviene
+install_bundungun_debate() {
+    local destino="$HOME/.local/share/bundungun"
+    local origen
+    origen="$(dirname "${BASH_SOURCE[0]:-$0}")/bundungun/debate.py"
+
+    mkdir -p "$destino"
+    if [ -f "$origen" ]; then
+        cp "$origen" "$destino/debate.py.nuevo"
+    else
+        curl -fsSL "$SCRIPT_URL/bundungun/debate.py" -o "$destino/debate.py.nuevo"
+    fi
+
+    if ! [ -s "$destino/debate.py.nuevo" ] || ! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$destino/debate.py.nuevo"; then
+        rm -f "$destino/debate.py.nuevo"
+        error "No se pudo instalar bundungun --debate"
+        return 1
+    fi
+    mv "$destino/debate.py.nuevo" "$destino/debate.py"
+
+    command -v pandoc > /dev/null || info "Para abrir las actas en el navegador falta pandoc (es opcional)"
+    success "bundungun --debate instalado en $destino"
+}
+
 configure_bundungun_launcher() {
     info "Creando lanzador bundungun en ~/.local/bin..."
 
@@ -967,12 +999,21 @@ configure_bundungun_launcher() {
         echo '# bundungun - abre Terminator en la carpeta actual con Claude Code, Mistral Vibe y OpenCode.'
         echo
         launcher_prepare
-        echo
+        cat <<'EOF'
+
+# --debate ["tema"]: los tres debaten por turnos y tú intervienes
+if [ "$1" = "--debate" ]; then
+    shift
+    exec python3 "$HOME/.local/share/bundungun/debate.py" abrir "$@"
+fi
+
+EOF
         launcher_open sabios
     } > "$launcher"
 
     chmod +x "$launcher"
     info "Lanzador bundungun creado en $launcher"
+    install_bundungun_debate
 
     ensure_local_bin_in_path
     success "bundungun disponible en el PATH"
@@ -2498,6 +2539,12 @@ main() {
     # Detectar distribución
     detect_distro
 
+    # --lanzadores: solo Terminator, bundungun y corral, sin menú ni preguntas
+    if [ "$1" = "--lanzadores" ]; then
+        install_terminator && configure_terminator_layout && configure_bundungun_launcher && configure_corral_launcher
+        exit
+    fi
+
     # Detectar si se ejecuta desde pipe (curl | bash)
     if [ ! -t 0 ]; then
         # La entrada es el propio script: las respuestas se leen del terminal
@@ -2587,4 +2634,4 @@ configure_pinentry() {
 }
 
 # Ejecutar script
-main
+main "$@"
