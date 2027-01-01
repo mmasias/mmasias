@@ -468,6 +468,30 @@ ensure_local_bin_in_path() {
     [[ "$added" == false ]] && info "~/.local/bin ya estaba en PATH"
 }
 
+# Programa de bundungun --debate: el mismo que en Linux
+install_bundungun_debate() {
+    local destino="$HOME/.local/share/bundungun"
+    local origen
+    origen="$(dirname "${BASH_SOURCE[0]:-$0}")/../GNU.Linux/bundungun/debate.py"
+
+    mkdir -p "$destino"
+    if [ -f "$origen" ]; then
+        cp "$origen" "$destino/debate.py.nuevo"
+    else
+        curl -fsSL "https://raw.githubusercontent.com/mmasias/mmasias/main/docs/GNU.Linux/bundungun/debate.py" -o "$destino/debate.py.nuevo"
+    fi
+
+    if ! [ -s "$destino/debate.py.nuevo" ] || ! python3 -c 'import ast, sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' "$destino/debate.py.nuevo"; then
+        rm -f "$destino/debate.py.nuevo"
+        warning "No se pudo instalar bundungun --debate"
+        return 0
+    fi
+    mv "$destino/debate.py.nuevo" "$destino/debate.py"
+
+    command -v pandoc > /dev/null || info "Para abrir las actas en el navegador falta pandoc (es opcional)"
+    success "bundungun --debate instalado en $destino"
+}
+
 # Lanzador bundungun para macOS (iTerm2 con layout "sabios" vía osascript)
 configure_bundungun_launcher() {
     info "Creando lanzador bundungun en ~/.local/bin..."
@@ -487,6 +511,12 @@ if [ -n "$CLAUDECODE" ]; then
     for v in $(compgen -e | grep -E '^(CLAUDECODE$|CLAUDE_CODE_|CLAUDE_PID$|CLAUDE_EFFORT$|AI_AGENT$)'); do unset "$v"; done
     [ "$GIT_EDITOR" = "true" ] && unset GIT_EDITOR
     PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/\.claude/rm-guard/' | paste -sd: -)
+fi
+
+# --debate ["tema"]: los tres debaten por turnos y tú intervienes
+if [ "$1" = "--debate" ]; then
+    shift
+    exec python3 "$HOME/.local/share/bundungun/debate.py" abrir "$@"
 fi
 
 # Ruta entre comillas simples, válida también si contiene espacios o apóstrofos
@@ -525,6 +555,8 @@ BUNDUNGUN
 
     chmod +x "$launcher"
     info "Lanzador bundungun creado en $launcher"
+
+    install_bundungun_debate
 
     ensure_local_bin_in_path
     success "bundungun disponible en el PATH"

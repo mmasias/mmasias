@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-import datetime, html, json, os, pathlib, random, re, readline, shutil, signal, subprocess, sys, tempfile, textwrap, threading, time, unicodedata, uuid
+import datetime, html, json, os, pathlib, random, re, readline, shlex, shutil, signal, subprocess, sys, tempfile, textwrap, threading, time, unicodedata, uuid
 
 PROGRAMA = pathlib.Path(__file__).resolve()
+EN_MACOS = sys.platform == "darwin"
 DEBATES = pathlib.Path.home() / "misRepos/corral/tasks/bundungun-debate/debates"
 AGENTES = {"vibe": "Vibe", "opencode": "OpenCode", "claude": "Claude"}
 COLOR = {"vibe": "\033[38;5;215m", "opencode": "\033[38;5;117m", "claude": "\033[38;5;174m", "moderador": "\033[38;5;120m"}
@@ -126,7 +127,7 @@ class Conversacion:
 
 
 def preparar_taller():
-    taller = pathlib.Path(tempfile.mkdtemp(prefix="debate-"))
+    taller = pathlib.Path(tempfile.mkdtemp(prefix="debate-")).resolve()
     (taller / "casa-vibe").mkdir()
     (taller / "config/opencode").mkdir(parents=True)
     for origen, destino in ((".vibe/config.toml", "casa-vibe"), (".vibe/auth_mechanism.json", "casa-vibe"),
@@ -143,13 +144,27 @@ def contratar_limpieza(taller):
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def procesos_en(taller):
+def carpetas_segun_proc():
     for proceso in pathlib.Path("/proc").glob("[0-9]*"):
         try:
-            if pathlib.Path(os.readlink(proceso / "cwd")).is_relative_to(taller):
-                yield int(proceso.name)
+            yield int(proceso.name), os.readlink(proceso / "cwd")
         except OSError:
             continue
+
+
+def carpetas_segun_lsof():
+    orden = ["/usr/sbin/lsof", "-a", "-d", "cwd", "-u", str(os.getuid()), "-F", "pn"]
+    pid = None
+    for linea in subprocess.run(orden, text=True, errors="replace", capture_output=True).stdout.splitlines():
+        if linea.startswith("p"):
+            pid = int(linea[1:])
+        elif linea.startswith("n"):
+            yield pid, linea[1:]
+
+
+def procesos_en(taller):
+    carpetas = carpetas_segun_lsof() if EN_MACOS else carpetas_segun_proc()
+    return (pid for pid, carpeta in carpetas if pathlib.Path(carpeta).is_relative_to(taller))
 
 
 def limpiar(taller):
@@ -412,7 +427,7 @@ def dirigir(carpeta):
         if shutil.which("pandoc") and preguntar("¿La abro en el navegador? s, o Intro para no").lower().startswith("s"):
             pagina = carpeta / "debate.html"
             pagina.write_text(pagina_web(acta.read_text(), tema))
-            subprocess.Popen(["xdg-open", str(pagina)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen(["open" if EN_MACOS else "xdg-open", str(pagina)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def mirar(carpeta, agente):
@@ -483,8 +498,47 @@ def configuracion_terminator(carpeta, tema):
 """
 
 
+def abrir_terminator(carpeta, tema):
+    configuracion = carpeta / "terminator.conf"
+    configuracion.write_text(configuracion_terminator(carpeta, tema))
+    subprocess.Popen(["terminator", "-u", "-g", str(configuracion), "-l", "debate"], env=entorno(), start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(carpeta / "terminator.log", "w"))
+
+
+PANELES_ITERM = """
+on run argv
+    tell application "iTerm"
+        activate
+        set ventana to (create window with default profile command (item 1 of argv))
+        set zoomed of ventana to true
+        set moderador to current session of current tab of ventana
+        tell moderador to set vibe to (split vertically with default profile command (item 2 of argv))
+        tell moderador to split horizontally with default profile command (item 3 of argv)
+        tell vibe to split horizontally with default profile command (item 4 of argv)
+        tell moderador to select
+    end tell
+end run
+"""
+
+
+def abrir_iterm(carpeta):
+    def panel(*orden):
+        return shlex.join(["/usr/bin/env", f"PATH={os.environ['PATH']}", sys.executable, str(PROGRAMA), *orden])
+
+    ordenes = [panel("dirigir", str(carpeta)), *(panel("mirar", str(carpeta), a) for a in ("vibe", "claude", "opencode"))]
+    apertura = subprocess.run(["osascript", "-", *ordenes], input=PANELES_ITERM, text=True, capture_output=True)
+    if apertura.returncode:
+        sys.exit(f"No se ha podido abrir iTerm2: {apertura.stderr.strip()}")
+
+
+def falta_terminal():
+    if EN_MACOS:
+        return [] if subprocess.run(["open", "-Ra", "iTerm"], capture_output=True).returncode == 0 else ["iTerm2"]
+    return [] if shutil.which("terminator") else ["terminator"]
+
+
 def abrir(tema):
-    faltan = [p for p in ("terminator", "claude", "vibe", "opencode") if not shutil.which(p)]
+    faltan = falta_terminal() + [p for p in ("claude", "vibe", "opencode") if not shutil.which(p)]
     if faltan:
         sys.exit(f"Falta instalar: {', '.join(faltan)}.")
     print(f"{AVISO}\n")
@@ -497,10 +551,10 @@ def abrir(tema):
     carpeta = DEBATES / f"{datetime.datetime.now():%Y-%m-%d-%H%M%S}-{resumen}"
     carpeta.mkdir(parents=True)
     (carpeta / "tema.md").write_text(tema)
-    configuracion = carpeta / "terminator.conf"
-    configuracion.write_text(configuracion_terminator(carpeta, tema))
-    subprocess.Popen(["terminator", "-u", "-g", str(configuracion), "-l", "debate"], env=entorno(), start_new_session=True,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=open(carpeta / "terminator.log", "w"))
+    if EN_MACOS:
+        abrir_iterm(carpeta)
+    else:
+        abrir_terminator(carpeta, tema)
     print(f"Debate abierto. Se guarda en {carpeta}")
 
 

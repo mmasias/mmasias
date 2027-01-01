@@ -52,7 +52,7 @@ Sirve para preguntas con más de una respuesta defendible: decisiones de diseño
 bundungun --debate "¿Monolito o microservicios para tres personas?"
 ```
 
-Solo en Linux, de momento. [Instalación](/docs/GNU.Linux/README.md#bundungun---debate) y [código](/docs/GNU.Linux/bundungun/debate.py).
+En Linux y en macOS. Instalación en [Linux](/docs/GNU.Linux/README.md#bundungun---debate) y en [macOS](/docs/macOS/README.md#bundungun---debate), y [código](/docs/GNU.Linux/bundungun/debate.py).
 
 <div align=center>
 
