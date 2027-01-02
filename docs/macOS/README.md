@@ -15,9 +15,10 @@ git: manuel@macMini | Chrome | VSCode | Agentes: [C/V/O]/H
 9)  GitHub CLI                                10) Configurar firma GPG
 11) Spotify                                   12) VLC
 13) Utilitarios                               14) oh-my-posh
-15) Carpeta repo                              16) Descargar repos
+15) Carpeta repo                              16) Contexto de los agentes
 17) Limpiar sistema                           18) Quitar bloatware
 19) SysInfo                                   20) Ver estado
+21) Ratón y capturas                          22) Nombre del equipo y SSH
 99) Salir
 
 Ingresa tu opción:
@@ -25,7 +26,7 @@ Ingresa tu opción:
 
 ## Instalación rápida
 
-### Automática (instalación completa)
+### Completa (pregunta lo necesario en el terminal)
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mmasias/mmasias/main/docs/macOS/setup-macos.sh | bash
 ```
@@ -54,10 +55,13 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 - Configura Git (nombre/email), GPG con **pinentry-mac** (integración con el llavero de macOS) y GitHub CLI + extensión Classroom.
 - Java (elige entre Temurin 11/17/21 u OpenJDK), graphviz, PlantUML; VSCode via cask.
 - Node.js v24 vía nvm, agentes de IA (Claude Code con su instalador nativo, Mistral Vibe, OpenCode y Coding Helper).
-- Utilitarios: tree, htop, fastfetch, bat, fd, ripgrep, tmux, vim, eza, DOSBox-X, KDEnLive.
-- Virtualización: **VirtualBox** en Intel; en Apple Silicon ofrece también **UTM** (recomendado).
-- oh-my-posh con Nerd Fonts (FiraCode y MesloLG) instaladas via cask, tema configurable (por defecto: nordtron).
-- Crea `~/misRepos`, puede clonar/actualizar tus repos de clase y dejar el terminal apuntando allí.
+- Utilitarios: tree, htop, fastfetch, bat, fd, ripgrep, tmux, vim, eza.
+- Virtualización: **UTM**, opcional.
+- oh-my-posh con Nerd Fonts (FiraCode y MesloLG) instaladas via cask, tema configurable (por defecto: `gmay-manuel` si está el contexto de los agentes; si no, nordtron).
+- Crea `~/misRepos` y deja el terminal apuntando allí.
+- Contexto de los agentes (opción 16): clona el repositorio privado `myClaudeContext` y ejecuta su `bootstrap.sh`, que clona las asignaturas en `~/misRepos/_ASIGNATURAS`. Necesita sesión en GitHub (opción 9); sin acceso al repositorio, se omite.
+- Ratón y capturas (opción 21): **LinearMouse** invierte solo la rueda del ratón, y `Opción+Mayúsculas+S` guarda la captura en `~/Pictures/Capturas` y la copia al portapapeles.
+- Nombre del equipo y SSH (opción 22): cambia el nombre y guía para activar la sesión remota solo para tu usuario. Con FileVault, desde macOS 26, permite desbloquear el disco a distancia tras un reinicio.
 - Limpieza de "bloatware" macOS (GarageBand, iMovie) con confirmación.
 
 ## Diferencias respecto al script de Linux
@@ -71,9 +75,9 @@ Las secciones siguientes son solo para instalación manual o puntual. Si ya usas
 | bundungun | `--layout=sabios` en Terminator | **osascript** (3 paneles en iTerm2) |
 | GPG pinentry | gnome3 / qt / gtk (según DE) | **pinentry-mac** (llavero nativo) |
 | Nerd Fonts | descarga ZIP manual | `brew install --cask font-*` |
-| oh-my-posh temas | `~/.poshthemes/` | `$(brew --prefix oh-my-posh)/themes/` |
+| oh-my-posh temas | `~/.poshthemes/` | `$(brew --prefix oh-my-posh)/themes/`; el propio, en `~/.poshthemes/` |
 | neofetch | neofetch | **fastfetch** (neofetch deprecado en brew) |
-| Virtualización | VirtualBox | VirtualBox (Intel) / **UTM** (Apple Silicon) |
+| Virtualización | VirtualBox | **UTM** |
 | Bloatware | Firefox, LibreOffice, Thunderbird | **GarageBand, iMovie** |
 
 ## iTerm2 con layout "sabios"
@@ -123,7 +127,7 @@ Los tres agentes debaten por turnos sobre el tema, con un moderador, y se puede 
 El script detecta automáticamente la arquitectura. En Apple Silicon (`arm64`):
 
 - Homebrew se instala en `/opt/homebrew` (en vez de `/usr/local`).
-- Para virtualización, se ofrece **UTM** como alternativa recomendada (gratuito, nativo, disponible también en la App Store). VirtualBox 7.1+ ya tiene soporte experimental para arm64.
+- Para virtualización se ofrece **UTM**: gratuito, nativo y disponible también en la App Store.
 - El resto del toolchain funciona igual: Homebrew distribuye binarios nativos arm64 para la mayoría de las fórmulas.
 
 ## Verificación de estado (opción 20)

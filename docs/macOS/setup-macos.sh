@@ -15,6 +15,9 @@ PLANTUML_VERSION="v1.2024.8"
 NVM_VERSION="v0.40.3"
 NODE_VERSION="24"
 
+# Repositorio privado con el contexto de los agentes
+CONTEXT_REPO="mmasias/myClaudeContext"
+
 # Funciones de logging
 info()    { echo -e "${BLUE}[INFO]${NC} $1"; }
 success() { echo -e "${GREEN}[SUCCESS]${NC} $1"; }
@@ -22,7 +25,7 @@ error()   { echo -e "${RED}[ERROR]${NC} $1"; }
 warning() { echo -e "${YELLOW}[WARNING]${NC} $1"; }
 
 confirm() {
-    read -p "¿Deseas continuar? (s/n): " response
+    read -p "${1:-¿Deseas continuar?} (s/n): " response
     case "$response" in
         [sS]) return 0 ;;
         *)    return 1 ;;
@@ -361,7 +364,9 @@ install_vibe() {
         curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
     fi
 
-    if uv tool install mistral-vibe && command -v vibe &> /dev/null; then
+    # Con Python 3.13 propio, como en Linux: con el del sistema falla si alguna dependencia
+    # aún no está compilada para esa versión
+    if uv python install 3.13 && uv tool install --python 3.13 mistral-vibe && command -v vibe &> /dev/null; then
         success "Mistral Vibe instalado correctamente"
         info "Ejecutar con: vibe"
     else
@@ -708,38 +713,10 @@ install_utilities() {
         vim \
         eza
 
-    # DOSBox-X
-    info "Instalando DOSBox-X..."
-    if ! brew list --cask dosbox-x &> /dev/null 2>&1; then
-        brew install --cask dosbox-x || warning "DOSBox-X no disponible en este momento"
-    else
-        info "DOSBox-X ya está instalado"
-    fi
-
-    # KDEnLive
-    info "Instalando KDEnLive..."
-    brew install --cask kdenlive || warning "KDEnLive no disponible en este momento"
-
-    # Virtualización: VirtualBox (Intel) o UTM (Apple Silicon recomendado)
-    if [[ "$ARCH" == "x86_64" ]]; then
-        info "Instalando VirtualBox (Intel)..."
-        brew install --cask virtualbox \
-            || warning "VirtualBox requiere permisos en Ajustes del Sistema → Privacidad y seguridad"
-    else
-        warning "VirtualBox en Apple Silicon tiene soporte experimental (requiere VirtualBox 7.1+)."
-        info "Se recomienda UTM (gratuito) como alternativa nativa."
-        echo "¿Qué prefieres instalar?"
-        echo "1) UTM (recomendado para Apple Silicon)"
-        echo "2) VirtualBox (soporte experimental)"
-        echo "3) Ambos"
-        echo "4) Ninguno"
-        read -p "Selecciona (1-4): " vm_choice
-        case $vm_choice in
-            1) brew install --cask utm ;;
-            2) brew install --cask virtualbox ;;
-            3) brew install --cask utm; brew install --cask virtualbox ;;
-            *) info "Virtualización omitida" ;;
-        esac
+    if [ -d "/Applications/UTM.app" ]; then
+        success "UTM ya está instalado"
+    elif confirm "¿Instalar UTM para máquinas virtuales?"; then
+        brew install --cask utm
     fi
 
     success "Utilitarios instalados correctamente"
@@ -783,10 +760,23 @@ install_oh_my_posh() {
     local shell_name
     shell_name=$(basename "$SHELL")
 
-    read -p "¿Qué tema de oh-my-posh deseas usar? (por defecto: nordtron): " theme
-    theme=${theme:-nordtron}
+    # El tema propio viene con el contexto de los agentes (opción 16)
+    local own_theme="$HOME/misRepos/${CONTEXT_REPO#*/}/global/gmay-manuel.omp.json"
+    local default_theme="nordtron" theme theme_path
+    [ -f "$own_theme" ] && default_theme="gmay-manuel"
 
-    local omp_init="eval \"\$(oh-my-posh init ${shell_name} --config \$(brew --prefix oh-my-posh)/themes/${theme}.omp.json)\""
+    read -p "¿Qué tema de oh-my-posh deseas usar? (por defecto: $default_theme): " theme
+    theme=${theme:-$default_theme}
+
+    if [[ "$theme" == "gmay-manuel" && -f "$own_theme" ]]; then
+        mkdir -p "$HOME/.poshthemes"
+        cp "$own_theme" "$HOME/.poshthemes/"
+        theme_path="\$HOME/.poshthemes/gmay-manuel.omp.json"
+    else
+        theme_path="\$(brew --prefix oh-my-posh)/themes/${theme}.omp.json"
+    fi
+
+    local omp_init="eval \"\$(oh-my-posh init ${shell_name} --config ${theme_path})\""
 
     if grep -q "oh-my-posh init" "$shell_rc"; then
         sed -i '' "s|.*oh-my-posh init.*|${omp_init}|g" "$shell_rc"
@@ -887,44 +877,59 @@ setup_repos_directory() {
 }
 
 # ──────────────────────────────────────────────
-# 16) Descargar repositorios predefinidos
+# 16) Contexto de los agentes: clona las asignaturas en ~/misRepos/_ASIGNATURAS
 # ──────────────────────────────────────────────
-download_repos() {
-    info "Descargando repositorios en ~/misRepos..."
-    setup_repos_directory
+configure_agent_context() {
+    info "Configurando el contexto de los agentes ($CONTEXT_REPO)..."
 
-    if ! command -v git &> /dev/null; then
-        brew install git
+    if ! command -v git &> /dev/null || ! gh auth status --hostname github.com &> /dev/null; then
+        warning "Falta Git o iniciar sesión en GitHub: usa las opciones 3 y 9 y repite esta."
+        return 1
     fi
 
-    local repos=(
-        "https://github.com/mmasias/prg1"
-        "https://github.com/mmasias/prg2"
-        "https://github.com/mmasias/eda1"
-        "https://github.com/mmasias/eda2"
-        "https://github.com/mmasias/idsw1"
-        "https://github.com/mmasias/idsw2"
-    )
+    if ! gh repo view "$CONTEXT_REPO" &> /dev/null; then
+        warning "Sin acceso a $CONTEXT_REPO (o sin conexión): se omite."
+        return 0
+    fi
 
-    for repo_url in "${repos[@]}"; do
-        local repo_name target_dir
-        repo_name=$(basename "$repo_url")
-        target_dir="$HOME/misRepos/$repo_name"
+    # git usa la sesión de gh para clonar por https
+    gh auth setup-git --hostname github.com || return 1
 
-        if [ -d "$target_dir/.git" ]; then
-            info "Repositorio $repo_name ya existe. Actualizando..."
-            git -C "$target_dir" pull --ff-only \
-                && success "$repo_name actualizado" \
-                || warning "No se pudo actualizar $repo_name (revisa el repo manualmente)"
-        else
-            info "Clonando $repo_name..."
-            git clone "$repo_url" "$target_dir" \
-                && success "$repo_name clonado en ~/misRepos" \
-                || error "Falló la clonación de $repo_name"
+    local dir="$HOME/misRepos/${CONTEXT_REPO#*/}"
+    if [ ! -d "$dir/.git" ]; then
+        git clone "https://github.com/$CONTEXT_REPO.git" "$dir" || { error "Falló la clonación de $CONTEXT_REPO"; return 1; }
+    elif [ ! -s "$HOME/.claude/machine-id.md" ]; then
+        # Repetición en una máquina nueva: la tabla puede haberse editado desde otro equipo
+        git -C "$dir" pull --ff-only || warning "No se pudo actualizar $dir: se usa la copia local"
+    fi
+
+    # bootstrap.sh toma el nombre de la máquina de una tabla y no lo corrige después.
+    # Mismo criterio que su setup-machine.sh: hostname entre comillas invertidas o nombre.
+    local host
+    host=$(scutil --get LocalHostName 2>/dev/null || hostname -s)
+    if [ ! -s "$HOME/.claude/machine-id.md" ] && ! awk -F'|' -v h="$host" '
+        /^\| \*\*/ {
+            name = $2; gsub(/[* ]/, "", name)
+            if (index($0, "`" h "`") || tolower(name) == tolower(h)) { found = 1; exit }
+        }
+        END { exit !found }' "$dir/global/CLAUDE.md"; then
+        warning "El equipo '$host' no figura en la tabla de máquinas de $dir/global/CLAUDE.md."
+        info "Conviene añadirlo antes (y, si el nombre es genérico, cambiarlo con la opción 22)."
+        if ! confirm "¿Continuar de todos modos?"; then
+            info "Añade la máquina a la tabla y repite esta opción."
+            return 0
         fi
-    done
+    fi
 
-    success "Repositorios descargados/actualizados"
+    # bootstrap.sh sigue adelante aunque falle un paso: se comprueba el resultado
+    bash "$dir/bootstrap.sh"
+    if [ -L "$HOME/.claude/CLAUDE.md" ] && [ -e "$HOME/.claude/CLAUDE.md" ]; then
+        success "Contexto de los agentes enlazado. Revisa los [WARN] y [ERROR] anteriores, si los hay."
+        info "En una terminal nueva, entra en la sesión de la máquina con: laMemoria"
+    else
+        error "El contexto no quedó enlazado: revisa los errores de bootstrap.sh"
+        return 1
+    fi
 }
 
 # ──────────────────────────────────────────────
@@ -933,7 +938,14 @@ download_repos() {
 cleanup_system() {
     info "Limpiando sistema..."
     brew cleanup
-    brew autoremove
+
+    local unneeded
+    unneeded=$(brew autoremove --dry-run)
+    if [ -n "$unneeded" ]; then
+        echo "$unneeded"
+        warning "Puede haber programas que usas directamente, como ffmpeg o go."
+        confirm "¿Quitar esos paquetes?" && brew autoremove
+    fi
 
     echo
     info "¿Deseas limpiar entradas duplicadas en ~/.gnupg/gpg-agent.conf?"
@@ -1023,6 +1035,139 @@ remove_bloatware() {
 }
 
 # ──────────────────────────────────────────────
+# 21) Ratón y capturas de pantalla
+# ──────────────────────────────────────────────
+configure_mouse() {
+    info "Configurando el ratón con LinearMouse..."
+    [ -d "/Applications/LinearMouse.app" ] || brew install --cask linearmouse || return 1
+
+    local config="$HOME/.config/linearmouse/linearmouse.json"
+    if [ -f "$config" ]; then
+        info "LinearMouse ya tiene configuración: no se modifica"
+    else
+        mkdir -p "$(dirname "$config")"
+        cat > "$config" <<'JSON'
+{
+  "schemes": [
+    {
+      "if": { "device": { "category": "mouse" } },
+      "scrolling": { "reverse": { "vertical": true } }
+    }
+  ]
+}
+JSON
+    fi
+
+    open -a LinearMouse
+    success "La rueda del ratón va al revés que el trackpad"
+    info "LinearMouse pide permiso de Accesibilidad. Activa también su inicio al abrir sesión."
+}
+
+# macOS guarda la captura o la copia, pero no las dos cosas: la copia la hace un LaunchAgent
+configure_screenshots() {
+    info "Configurando las capturas: Opción+Mayúsculas+S guarda y copia..."
+
+    local folder="$HOME/Pictures/Capturas"
+    local program="$HOME/.local/bin/captura-al-portapapeles"
+    local label="local.$USER.captura-al-portapapeles"
+    local agent="$HOME/Library/LaunchAgents/$label.plist"
+    mkdir -p "$folder" "$HOME/.local/bin" "$HOME/.local/state" "$HOME/Library/LaunchAgents"
+
+    cat > "$program" <<'CAPTURA'
+#!/bin/bash
+# Copia al portapapeles la captura recién guardada en ~/Pictures/Capturas
+dir="$HOME/Pictures/Capturas"
+estado="$HOME/.local/state/captura-al-portapapeles.ultima"
+f=$(/usr/bin/find "$dir" -maxdepth 1 -type f -name 'Captura de pantalla *.png' -mtime -20s -exec /usr/bin/stat -f '%m %N' {} + | /usr/bin/sort -rn | /usr/bin/head -1 | /usr/bin/cut -d' ' -f2-)
+[ -n "$f" ] || exit 0
+id=$(/usr/bin/stat -f '%i %m' "$f")
+[ "$id" = "$(/bin/cat "$estado" 2>/dev/null)" ] && exit 0
+/usr/bin/osascript - "$f" <<'AS' && printf '%s' "$id" > "$estado"
+on run argv
+  set the clipboard to (read (POSIX file (item 1 of argv)) as «class PNGf»)
+end run
+AS
+CAPTURA
+    chmod +x "$program"
+
+    cat > "$agent" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$label</string>
+<key>ProgramArguments</key><array><string>$program</string></array>
+<key>WatchPaths</key><array><string>$folder</string></array>
+<key>ThrottleInterval</key><integer>1</integer>
+<key>EnvironmentVariables</key><dict><key>LANG</key><string>es_ES.UTF-8</string></dict>
+</dict></plist>
+PLIST
+
+    # El nombre se fija porque el que pone macOS depende del idioma
+    defaults write com.apple.screencapture name "Captura de pantalla"
+    defaults write com.apple.screencapture location "$folder"
+    defaults write com.apple.screencapture style selection
+    defaults write com.apple.screencapture target file
+    defaults write com.apple.screencapture show-thumbnail -bool false
+
+    # 30 es "guardar una selección como archivo"; 115 y 1, la tecla S; 655360, Opción+Mayúsculas
+    defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 30 \
+        '<dict><key>enabled</key><true/><key>value</key><dict><key>parameters</key><array><integer>115</integer><integer>1</integer><integer>655360</integer></array><key>type</key><string>standard</string></dict></dict>'
+
+    launchctl bootout "gui/$(id -u)/$label" 2> /dev/null
+    if launchctl bootstrap "gui/$(id -u)" "$agent"; then
+        success "Las capturas se guardan en $folder y se copian al portapapeles"
+        info "El atajo funciona después de cerrar sesión y volver a entrar"
+    else
+        error "No se pudo activar la copia al portapapeles"
+        return 1
+    fi
+}
+
+# ──────────────────────────────────────────────
+# 22) Nombre del equipo y acceso remoto
+# ──────────────────────────────────────────────
+configure_computer_name() {
+    local current name
+    current=$(scutil --get LocalHostName 2> /dev/null)
+    read -p "Nombre del equipo, en minúsculas y sin espacios (Enter = dejar '$current'): " name
+    [[ -z "$name" || "$name" == "$current" ]] && return 0
+
+    if ! [[ "$name" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]; then
+        error "'$name' no vale: solo letras minúsculas, números y guiones"
+        return 1
+    fi
+
+    if sudo scutil --set ComputerName "$name" \
+        && sudo scutil --set LocalHostName "$name" \
+        && sudo scutil --set HostName "$name"; then
+        success "El equipo se llama $name"
+    else
+        error "No se pudo cambiar el nombre del equipo"
+        return 1
+    fi
+}
+
+configure_remote_access() {
+    info "Con FileVault, tras un reinicio el Mac espera la contraseña. Desde macOS 26 se puede dar por SSH."
+    confirm "¿Permitir el acceso por SSH a este equipo?" || return 0
+
+    info "En la ventana que se abre (Ajustes → General → Compartir):"
+    info "1. Pulsa la (i) de 'Sesión remota'"
+    info "2. En 'Permitir acceso a', elige 'Solo estos usuarios' y deja solo a $USER"
+    info "3. Activa 'Sesión remota'"
+    open "x-apple.systempreferences:com.apple.Sharing-Settings.extension"
+    read -p "Presiona Enter cuando hayas terminado..."
+
+    if nc -z -G 2 localhost 22 &> /dev/null; then
+        success "SSH activo: ssh $USER@$(scutil --get LocalHostName).local"
+        info "Ensaya un reinicio desde otro equipo antes de depender de esto. El cable de red es más seguro que la wifi."
+    else
+        warning "SSH sigue apagado"
+        return 1
+    fi
+}
+
+# ──────────────────────────────────────────────
 # 20) Verificar estado de instalaciones
 # ──────────────────────────────────────────────
 check_status() {
@@ -1095,7 +1240,6 @@ check_status() {
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     check_app "Spotify"   "/Applications/Spotify.app"
     check_app "VLC"       "/Applications/VLC.app"
-    check_app "KDEnLive"  "/Applications/kdenlive.app"
 
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -1121,14 +1265,11 @@ check_status() {
         || echo -e "${RED}✗ NO INSTALADO${NC}"
     check_app  "iTerm2"     "/Applications/iTerm.app"
 
-    if [[ "$ARCH" == "x86_64" ]]; then
-        check_app "VirtualBox" "/Applications/VirtualBox.app"
-    else
-        check_app "UTM"        "/Applications/UTM.app"
-        check_app "VirtualBox" "/Applications/VirtualBox.app"
-    fi
-
-    check_app "DOSBox-X" "/Applications/DOSBox-X.app"
+    check_app  "UTM"        "/Applications/UTM.app"
+    check_app  "LinearMouse" "/Applications/LinearMouse.app"
+    check_config "Capturas al portapapeles" "launchctl print gui/$(id -u)/local.$USER.captura-al-portapapeles"
+    check_config "Acceso por SSH" "nc -z -G 2 localhost 22"
+    check_config "Contexto de los agentes" "test -e ~/.claude/CLAUDE.md"
 
     echo
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -1168,6 +1309,33 @@ check_status() {
 }
 
 # ──────────────────────────────────────────────
+# 1) Todo
+# ──────────────────────────────────────────────
+install_all() {
+    configure_computer_name
+    install_dependencies
+    configure_git
+    install_browsers
+    install_jdk_and_graphviz
+    install_plantuml
+    install_vscode
+    install_agents
+    install_github_cli
+    configure_gpg
+    install_spotify
+    install_vlc
+    install_utilities
+    setup_repos_directory
+    configure_agent_context
+    install_oh_my_posh
+    configure_mouse
+    configure_screenshots
+    configure_remote_access
+    remove_bloatware
+    cleanup_system
+}
+
+# ──────────────────────────────────────────────
 # Menú principal
 # ──────────────────────────────────────────────
 show_menu() {
@@ -1204,33 +1372,16 @@ show_menu() {
     printf "%-45s %s\n" "9)  GitHub CLI" "10) Configurar firma GPG"
     printf "%-45s %s\n" "11) Spotify" "12) VLC"
     printf "%-45s %s\n" "13) Utilitarios" "14) oh-my-posh"
-    printf "%-45s %s\n" "15) Carpeta repo" "16) Descargar repos"
+    printf "%-45s %s\n" "15) Carpeta repo" "16) Contexto de los agentes"
     printf "%-45s %s\n" "17) Limpiar sistema" "18) Quitar bloatware"
     printf "%-45s %s\n" "19) SysInfo" "20) Ver estado"
+    printf "%-45s %s\n" "21) Ratón y capturas" "22) Nombre del equipo y SSH"
     printf "%-45s %s\n" "99) Salir" ""
     echo
     read -p "Ingresa tu opción: " option
 
     case $option in
-        1)
-            install_dependencies
-            configure_git
-            install_browsers
-            install_jdk_and_graphviz
-            install_plantuml
-            install_vscode
-            install_agents
-            install_github_cli
-            configure_gpg
-            install_spotify
-            install_vlc
-            install_utilities
-            install_oh_my_posh
-            setup_repos_directory
-            download_repos
-            remove_bloatware
-            cleanup_system
-            ;;
+        1)  install_all ;;
         2)  install_dependencies ;;
         3)  configure_git ;;
         4)  install_browsers ;;
@@ -1245,7 +1396,7 @@ show_menu() {
         13) install_utilities ;;
         14) install_oh_my_posh ;;
         15) setup_repos_directory ;;
-        16) download_repos ;;
+        16) configure_agent_context ;;
         17) cleanup_system ;;
         18) remove_bloatware ;;
         19)
@@ -1258,6 +1409,8 @@ show_menu() {
             echo "Memoria:      $(( $(sysctl -n hw.memsize) / 1024 / 1024 / 1024 )) GB"
             ;;
         20) check_status ;;
+        21) configure_mouse; configure_screenshots ;;
+        22) configure_computer_name; configure_remote_access ;;
         99)
             echo "¡Gracias por usar el script!"
             exit 0
@@ -1287,26 +1440,16 @@ main() {
 
     detect_arch
 
-    # Modo pipe (curl | bash) → instalación completa sin menú
+    # curl | bash
     if [ ! -t 0 ]; then
-        info "Ejecutando instalación completa automática..."
-        install_dependencies
-        configure_git
-        install_browsers
-        install_jdk_and_graphviz
-        install_plantuml
-        install_vscode
-        install_agents
-        install_github_cli
-        configure_gpg
-        install_spotify
-        install_vlc
-        install_utilities
-        install_oh_my_posh
-        setup_repos_directory
-        download_repos
-        remove_bloatware
-        cleanup_system
+        # La entrada es el propio script: las respuestas se leen del terminal
+        if ! { : < /dev/tty; } 2> /dev/null; then
+            error "La instalación hace preguntas y necesita un terminal."
+            exit 1
+        fi
+        exec < /dev/tty
+        info "Ejecutando instalación completa..."
+        install_all
         success "¡Instalación completa terminada!"
         exit 0
     fi
