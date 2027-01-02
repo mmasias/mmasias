@@ -100,6 +100,8 @@ Ningún agente escribe en la ventana de otro. Un programa llama a cada uno sin i
 - El moderador también es un modelo y elige los papeles: un mal reparto da un mal debate. Por eso el humano los revisa antes de empezar.
 - Uno de los agentes y el moderador son el mismo modelo, aunque en conversaciones separadas.
 - Los agentes debaten de memoria, sin consultar fuentes. Los datos que citan hay que comprobarlos.
+- Si un agente no contesta, el debate sigue con los otros dos y lo vuelve a intentar en la ronda siguiente. Con menos de dos, se para.
+- OpenCode usa el mejor modelo que tenga disponible de la lista de `debate.py`: GLM 5.4, del plan de Z.ai, o uno gratuito si no lo hay. Al abrir el debate se dice cuál es y a quién llega el texto.
 
 ## ¿Y ahora qué?
 
