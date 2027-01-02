@@ -8,9 +8,9 @@ AGENTES = {"vibe": "Vibe", "opencode": "OpenCode", "claude": "Claude"}
 COLOR = {"vibe": "\033[38;5;215m", "opencode": "\033[38;5;117m", "claude": "\033[38;5;174m", "moderador": "\033[38;5;120m"}
 NEGRITA, CURSIVA, TENUE, CODIGO, FIN = "\033[1m", "\033[3m", "\033[38;5;250m", "\033[38;5;186m", "\033[0m"
 SEGUNDOS_POR_TURNO = 120
+SEGUNDOS_DE_CORTESIA = 60  # para el último, cuando los otros dos ya han contestado
 REPLICAS = 2
-AVISO = "Lo que escribas llega a Anthropic, a Mistral y a un modelo gratuito de OpenCode: nada privado ni de alumnos."
-MODELO_OPENCODE = "opencode/deepseek-v4.1-flash-free"
+MODELOS_OPENCODE = {"zai-coding-plan/glm-5.4": "Z.ai", "opencode/deepseek-v4.1-flash-free": "un modelo gratuito de OpenCode"}  # por preferencia
 
 ESQUEMA_MARCOS = {"type": "object", "required": ["marcos"], "properties": {"marcos": {"type": "array", "minItems": 3, "maxItems": 3, "items": {
     "type": "object", "required": ["nombre", "mirada", "pregunta", "no_mira"],
@@ -21,6 +21,23 @@ ESQUEMA_TENSION = {"type": "object", "required": ["tension", *AGENTES],
 
 class TurnoFallido(Exception):
     pass
+
+
+def elegir_modelo():
+    disponibles = subprocess.run(["opencode", "models"], text=True, capture_output=True, stdin=subprocess.DEVNULL).stdout.split()
+    for modelo in MODELOS_OPENCODE:
+        if modelo in disponibles:
+            return modelo
+    sys.exit(f"OpenCode no tiene ninguno de estos modelos: {', '.join(MODELOS_OPENCODE)}. Mira «opencode models» y «opencode auth list».")
+
+
+def aviso(modelo):
+    return f"Lo que escribas llega a Anthropic, a Mistral y a {MODELOS_OPENCODE[modelo]}: nada privado ni de alumnos."
+
+
+def motivo(error):
+    mensajes = re.findall(r'"message\\*":\s*\\*"([^"\\]+)', error)
+    return mensajes[-1] if mensajes else error.strip()[-300:]
 
 
 def ancho():
@@ -60,34 +77,48 @@ def entorno():
 
 
 class Conversacion:
-    def __init__(self, motor, taller):
-        self.motor, self.taller = motor, taller
+    def __init__(self, motor, taller, modelo=None):
+        self.motor, self.taller, self.modelo = motor, taller, modelo
         self.carpeta = pathlib.Path(tempfile.mkdtemp(dir=taller, prefix=f"{motor}-"))
-        self.id, self.empezada = str(uuid.uuid4()), False
+        self.id, self.empezada, self.plazo = str(uuid.uuid4()), False, 0
 
-    def decir(self, mensaje, esquema=None):
+    def decir(self, mensaje, esquema=None, insistir=False):
+        self.plazo = time.time() + SEGUNDOS_POR_TURNO
         for intento in (1, 2):
             try:
                 respuesta = getattr(self, f"_{self.motor}")(mensaje, esquema)
                 self.empezada = True
                 return respuesta
             except TurnoFallido:
-                if intento == 2:
-                    raise
                 if not self.empezada and self.motor != "opencode":
                     self.id = str(uuid.uuid4())
+                sin_tiempo = time.time() >= self.plazo
+                if intento == 2 or sin_tiempo and not insistir:
+                    raise
+                if sin_tiempo:
+                    self.plazo = time.time() + SEGUNDOS_POR_TURNO
+
+    def acortar(self, segundos):
+        self.plazo = min(self.plazo, time.time() + segundos)
 
     def _ejecutar(self, orden, **extra):
-        proceso = subprocess.Popen(orden, cwd=self.carpeta, env=entorno() | extra, text=True, start_new_session=True,
+        proceso = subprocess.Popen(orden, cwd=self.carpeta, env=entorno() | {"PWD": str(self.carpeta)} | extra, text=True, start_new_session=True,
                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        try:
-            salida, error = proceso.communicate(timeout=SEGUNDOS_POR_TURNO)
-        except subprocess.TimeoutExpired:
-            os.killpg(proceso.pid, signal.SIGKILL)
-            proceso.communicate()
-            raise TurnoFallido(f"no ha contestado en {SEGUNDOS_POR_TURNO} segundos")
+        inicio = time.time()
+        while True:
+            try:
+                salida, error = proceso.communicate(timeout=0.5)
+                break
+            except subprocess.TimeoutExpired:
+                if time.time() < self.plazo:
+                    continue
+            try:
+                os.killpg(proceso.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            raise TurnoFallido(f"no ha contestado en {int(time.time() - inicio)} segundos")
         if proceso.returncode or not salida.strip():
-            raise TurnoFallido((error or salida).strip()[-300:] or "respuesta vacía")
+            raise TurnoFallido(motivo(error or salida) or "respuesta vacía")
         return salida.strip()
 
     def _claude(self, mensaje, esquema):
@@ -106,12 +137,12 @@ class Conversacion:
                                "--trust", "--approval-policy", "ask", "--max-turns", "3"], VIBE_HOME=str(casa))
 
     def _opencode(self, mensaje, esquema):
-        orden = ["opencode", "run", "-m", MODELO_OPENCODE, "--agent", "plan", "--format", "json"]
+        orden = ["opencode", "run", "-m", self.modelo, "--agent", "plan", "--format", "json", "--title", "debate"]
         if shutil.which("systemd-run"):
             orden = ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=3G", *orden]
         if self.empezada:
             orden += ["-s", self.id]
-        textos = []
+        textos, fallo = [], ""
         for linea in self._ejecutar([*orden, mensaje], XDG_CONFIG_HOME=str(self.taller / "config")).splitlines():
             try:
                 evento = json.loads(linea)
@@ -121,19 +152,30 @@ class Conversacion:
             parte = evento.get("part", {})
             if parte.get("type") == "text":
                 textos.append(parte["text"])
+            elif evento.get("type") == "error":
+                fallo = motivo(linea)
         if not textos:
-            raise TurnoFallido("respuesta vacía")
+            raise TurnoFallido(fallo or "respuesta vacía")
         return "\n".join(textos).strip()
+
+
+def copiar_configuracion_opencode(destino):
+    # Entera, salvo las normas personales: si le falta una parte, OpenCode entra a veces en un bucle y no contesta
+    for origen in (pathlib.Path.home() / ".config/opencode").glob("*"):
+        if origen.name == "node_modules":
+            (destino / origen.name).symlink_to(origen)
+        elif origen.is_file() and origen.name != "AGENTS.md":
+            shutil.copy(origen, destino)
 
 
 def preparar_taller():
     taller = pathlib.Path(tempfile.mkdtemp(prefix="debate-")).resolve()
     (taller / "casa-vibe").mkdir()
     (taller / "config/opencode").mkdir(parents=True)
-    for origen, destino in ((".vibe/config.toml", "casa-vibe"), (".vibe/auth_mechanism.json", "casa-vibe"),
-                            (".config/opencode/config.json", "config/opencode"), (".config/opencode/opencode.jsonc", "config/opencode")):
+    for origen, destino in ((".vibe/config.toml", "casa-vibe"), (".vibe/auth_mechanism.json", "casa-vibe")):
         if (pathlib.Path.home() / origen).is_file():
             shutil.copy(pathlib.Path.home() / origen, taller / destino)
+    copiar_configuracion_opencode(taller / "config/opencode")
     if (pathlib.Path.home() / ".vibe/.env").is_file():
         (taller / "casa-vibe/.env").symlink_to(pathlib.Path.home() / ".vibe/.env")
     return taller
@@ -185,12 +227,12 @@ def limpiar(taller):
 
 
 class Debate:
-    def __init__(self, carpeta, tema):
+    def __init__(self, carpeta, tema, modelo):
         self.carpeta, self.tema, self.acta = carpeta, tema, []
         self.taller = preparar_taller()
         self.limpieza = contratar_limpieza(self.taller)
         self.moderador = Conversacion("claude", self.taller)
-        self.mesa = {a: Conversacion(a, self.taller) for a in AGENTES}
+        self.mesa = {a: Conversacion(a, self.taller, modelo) for a in AGENTES}
         self.marcos, self.avisos = {}, []
 
     def panel(self, agente, texto):
@@ -212,7 +254,7 @@ class Debate:
 
     def moderar(self, mensaje, esquema=None, espera="El moderador piensa"):
         with Espera(espera):
-            return self.moderador.decir(mensaje, esquema)
+            return self.moderador.decir(mensaje, esquema, insistir=True)
 
     def proponer_marcos(self, objecion=""):
         peticion = f"""Preparas una mesa redonda técnica con tres críticos sobre este tema:
@@ -262,12 +304,18 @@ TEMA
             finally:
                 self.estado(agente, "")
 
-        hilos = [threading.Thread(target=turno, args=(a,), daemon=True) for a in AGENTES]
-        with Espera(f"{titulo}: hablan los tres"):
-            for hilo in hilos:
+        hilos = {a: threading.Thread(target=turno, args=(a,), daemon=True) for a in AGENTES}
+        acortado = False
+        with Espera(f"{titulo}: hablan los tres") as espera:
+            for hilo in hilos.values():
                 hilo.start()
-            for hilo in hilos:
-                hilo.join()
+            while faltan := [a for a in AGENTES if hilos[a].is_alive()]:
+                if len(faltan) < len(AGENTES):
+                    espera.texto = f"{titulo}: falta {' y '.join(AGENTES[a] for a in faltan)}"
+                if len(faltan) == 1 and len(respuestas) == 2 and not acortado:
+                    self.mesa[faltan[0]].acortar(SEGUNDOS_DE_CORTESIA)
+                    acortado = True
+                hilos[faltan[0]].join(0.2)
         for aviso in self.avisos:
             print(f"{NEGRITA}{aviso}.{FIN}")
         self.avisos.clear()
@@ -366,6 +414,7 @@ class Espera:
     def __enter__(self):
         self.hilo = threading.Thread(target=self._girar, daemon=True)
         self.hilo.start()
+        return self
 
     def _girar(self):
         inicio = time.time()
@@ -412,9 +461,10 @@ def pagina_web(acta, tema):
 def dirigir(carpeta):
     print(f"\033]0;Moderador y tú\007{COLOR['moderador']}{NEGRITA}MODERADOR Y TÚ{FIN}\n")
     tema = (carpeta / "tema.md").read_text().strip()
-    print(f"{TENUE}{pintar(AVISO)}{FIN}\n")
+    modelo = (carpeta / "modelo").read_text()
+    print(f"{TENUE}{pintar(aviso(modelo))}{FIN}\n")
     print("\n" + pintar(f"**Tema:** {tema}") + "\n")
-    debate = Debate(carpeta, tema)
+    debate = Debate(carpeta, tema, modelo)
     try:
         debate.celebrar()
     except TurnoFallido as fallo:
@@ -541,7 +591,8 @@ def abrir(tema):
     faltan = falta_terminal() + [p for p in ("claude", "vibe", "opencode") if not shutil.which(p)]
     if faltan:
         sys.exit(f"Falta instalar: {', '.join(faltan)}.")
-    print(f"{AVISO}\n")
+    modelo = elegir_modelo()
+    print(f"OpenCode usa {modelo}. {aviso(modelo)}\n")
     if not tema:
         tema = preguntar("¿Sobre qué debatimos? Plantea la pregunta sin decir tu postura")
     if not tema:
@@ -551,6 +602,7 @@ def abrir(tema):
     carpeta = DEBATES / f"{datetime.datetime.now():%Y-%m-%d-%H%M%S}-{resumen}"
     carpeta.mkdir(parents=True)
     (carpeta / "tema.md").write_text(tema)
+    (carpeta / "modelo").write_text(modelo)
     if EN_MACOS:
         abrir_iterm(carpeta)
     else:
