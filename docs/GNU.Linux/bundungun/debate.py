@@ -8,9 +8,11 @@ AGENTES = {"vibe": "Vibe", "opencode": "OpenCode", "claude": "Claude"}
 COLOR = {"vibe": "\033[38;5;215m", "opencode": "\033[38;5;117m", "claude": "\033[38;5;174m", "moderador": "\033[38;5;120m"}
 NEGRITA, CURSIVA, TENUE, CODIGO, FIN = "\033[1m", "\033[3m", "\033[38;5;250m", "\033[38;5;186m", "\033[0m"
 SEGUNDOS_POR_TURNO = 120
-SEGUNDOS_DE_CORTESIA = 60  # para el último, cuando los otros dos ya han contestado
+SEGUNDOS_DE_CORTESIA = 90  # para el último, cuando los otros dos ya han contestado
 REPLICAS = 2
 MODELOS_OPENCODE = {"zai-coding-plan/glm-5.4": "Z.ai", "opencode/deepseek-v4.1-flash-free": "un modelo gratuito de OpenCode"}  # por preferencia
+RAZONAMIENTO_OPENCODE = {"zai-coding-plan/glm-5.4": "low"}
+SIN_DELIBERAR = "Contesta directamente, sin deliberar antes: es una intervención hablada, no un análisis."
 
 ESQUEMA_MARCOS = {"type": "object", "required": ["marcos"], "properties": {"marcos": {"type": "array", "minItems": 3, "maxItems": 3, "items": {
     "type": "object", "required": ["nombre", "mirada", "pregunta", "no_mira"],
@@ -114,7 +116,7 @@ class Conversacion:
                     continue
             try:
                 os.killpg(proceso.pid, signal.SIGKILL)
-            except ProcessLookupError:
+            except (ProcessLookupError, PermissionError):
                 pass
             raise TurnoFallido(f"no ha contestado en {int(time.time() - inicio)} segundos")
         if proceso.returncode or not salida.strip():
@@ -140,6 +142,9 @@ class Conversacion:
         orden = ["opencode", "run", "-m", self.modelo, "--agent", "plan", "--format", "json", "--title", "debate"]
         if shutil.which("systemd-run"):
             orden = ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=3G", *orden]
+        if self.modelo in RAZONAMIENTO_OPENCODE:
+            orden += ["--variant", RAZONAMIENTO_OPENCODE[self.modelo]]
+            mensaje += f"\n\n{SIN_DELIBERAR}"
         if self.empezada:
             orden += ["-s", self.id]
         textos, fallo = [], ""
